@@ -109,6 +109,65 @@
   .ach b { display:block; color:#c9ccd4; font-size:11px; letter-spacing:.5px; }
   .ach.got b { color:#ffd23f; }
   .ach span { display:block; color:#6e6f78; font-size:10px; margin-top:2px; line-height:1.4; }
+  /* ===== демо-карта, окна регистрации и оплаты ===== */
+  .cardBar { display:flex; align-items:center; gap:10px; margin-top:11px; flex-wrap:wrap;
+    background:#0a0b0f; border:1px solid #2c2e37; border-radius:6px; padding:8px 11px; }
+  .cardBar .cno { font-size:12px; letter-spacing:2px; color:#8f9099; }
+  .cardBar .cbal { font-size:15px; letter-spacing:1px; color:#9dffb0; font-weight:bold; }
+  .cardBar .ctop { margin-left:auto; padding:6px 12px; font-size:11px; letter-spacing:1px; cursor:pointer;
+    background:linear-gradient(180deg,#8fc2ff,#2e78ff); color:#04102a; border:2px solid #000;
+    box-shadow:0 3px 0 #123a7a; font-family:inherit; }
+  .cardBar .ctop:active { transform:translateY(2px); box-shadow:0 1px 0 #123a7a; }
+  .modal { position:fixed; inset:0; z-index:60; display:flex; align-items:center; justify-content:center;
+    background:rgba(4,5,8,.88); padding:18px; }
+  .modalBox { width:100%; max-width:430px; border:2px solid #f5c542; border-radius:10px;
+    background:linear-gradient(180deg,#14151b,#0a0b0f); padding:22px 22px 18px;
+    box-shadow:0 30px 80px rgba(0,0,0,.8); font-family:monospace; max-height:92vh; overflow:auto; }
+  .mTitle { font-family:"Arial Black",Impact,sans-serif; font-size:20px; letter-spacing:2px; color:#f5c542;
+    text-align:center; }
+  .mSub { font-size:12px; color:#9a9aa2; text-align:center; margin-top:7px; line-height:1.5; }
+  .mTabs { display:flex; gap:8px; margin:15px 0 12px; }
+  .mTab { flex:1; padding:9px 0; font-size:12px; letter-spacing:1px; cursor:pointer; font-family:inherit;
+    background:#0a0b0f; color:#8f9099; border:1px solid #3a3b44; border-radius:5px; }
+  .mTab.on { background:linear-gradient(180deg,#ffd85c,#f0a51e); color:#111; border-color:#000; font-weight:bold; }
+  .modalBox input { width:100%; padding:11px 12px; margin-top:9px; background:#0a0b0f;
+    border:1px solid #3a3b44; border-radius:5px; color:#fff; font-family:monospace; font-size:14px;
+    letter-spacing:1px; }
+  .modalBox input:focus { outline:none; border-color:#f5c542; }
+  .mBonus { margin-top:11px; font-size:11px; color:#9dffb0; letter-spacing:.5px; line-height:1.5;
+    background:rgba(157,255,176,.07); border:1px dashed #2f5c3c; border-radius:5px; padding:7px 9px; }
+  .mGo { width:100%; margin-top:14px; padding:13px 0; font-size:15px; letter-spacing:2px; cursor:pointer;
+    background:linear-gradient(180deg,#ffd85c,#f0a51e); color:#111; border:2px solid #000;
+    box-shadow:0 4px 0 #7a4d05; font-family:inherit; }
+  .mGo:active { transform:translateY(3px); box-shadow:0 1px 0 #7a4d05; }
+  .mGo[disabled] { filter:grayscale(.7); opacity:.6; cursor:default; }
+  .mMsg { margin-top:9px; font-size:12px; min-height:16px; text-align:center; color:#ff8a7a;
+    letter-spacing:1px; }
+  .mMsg.ok { color:#9dffb0; }
+  .mNote { margin-top:9px; font-size:10px; color:#6e6f78; text-align:center; line-height:1.6; }
+  .mDemo { margin-top:10px; text-align:center; font-size:11px; letter-spacing:1px; color:#5cd0ff;
+    border:1px dashed #2b5f7a; background:rgba(92,208,255,.06); border-radius:5px; padding:6px 8px; }
+  .payRow { display:flex; justify-content:space-between; align-items:center; margin-top:13px;
+    font-size:13px; color:#9a9aa2; }
+  .payRow b { color:#ffd23f; font-size:20px; font-family:"Arial Black",Impact,sans-serif; }
+  .payTwo { display:flex; gap:10px; }
+  .payTwo > div { flex:1; }
+  .modalBox label { display:block; margin-top:11px; font-size:10px; letter-spacing:2px; color:#6e6f78; }
+  .mTop { width:100%; margin-top:9px; padding:10px 0; font-size:12px; letter-spacing:1px; cursor:pointer;
+    background:linear-gradient(180deg,#9dffb0,#37c166); color:#06230f; border:2px solid #000;
+    box-shadow:0 3px 0 #14532b; font-family:inherit; }
+  .mTop:active { transform:translateY(2px); box-shadow:0 1px 0 #14532b; }
+  .priceTag { font-size:16px; color:#ffd23f; font-family:"Arial Black",Impact,sans-serif; letter-spacing:1px; }
+  .priceTag small { display:block; font-size:10px; color:#6e6f78; font-family:monospace; letter-spacing:1px;
+    margin-top:3px; font-weight:normal; }
+  .play.buy { background:linear-gradient(180deg,#8fc2ff,#2e78ff); box-shadow:0 4px 0 #123a7a; color:#04102a; }
+  .play.ok { background:linear-gradient(180deg,#9dffb0,#37c166); box-shadow:0 4px 0 #14532b; color:#06230f;
+    cursor:default; }
+  .licCard { border-color:#3a5c2f; }
+  .licCard:hover { border-color:#9dffb0; box-shadow:0 18px 40px rgba(0,0,0,.7), 0 0 0 1px rgba(157,255,176,.3); }
+  .licThumb { height:76px; display:flex; align-items:center; justify-content:center;
+    background:linear-gradient(135deg,#1d3324,#0c1410 60%,#070a08); font-size:15px; letter-spacing:4px;
+    color:#9dffb0; font-family:"Arial Black",Impact,sans-serif; }
 </style>
 </head>
 <body>
@@ -133,6 +192,11 @@
       <span class="accWho" id="accWho">не вошли</span>
       <span class="accOwner" id="accOwner" style="display:none">👑 ВЛАДЕЛЕЦ</span>
     </div>
+    <div class="cardBar" id="cardBar" style="display:none">
+      <span class="cno" id="cardNoTxt">ДЕМО-КАРТА</span>
+      <span class="cbal" id="cardBalTxt">₽0</span>
+      <button class="ctop" id="btnTopUp">ПОПОЛНИТЬ ДЕМО-СЧЁТ +₽5000</button>
+    </div>
     <div class="accForm" id="accForm">
       <input id="accName" placeholder="Имя аккаунта" maxlength="20" autocomplete="off">
       <input id="accPass" type="password" placeholder="Пароль" maxlength="40" autocomplete="off">
@@ -154,6 +218,44 @@
     <div id="achGrid"></div>
   </div>
 
+  <!-- ===== СТАРТОВОЕ ОКНО: РЕГИСТРАЦИЯ ПРИ ПЕРВОМ ЗАПУСКЕ ===== -->
+  <div class="modal" id="startWin" style="display:none">
+    <div class="modalBox">
+      <div class="mTitle">ДОБРО ПОЖАЛОВАТЬ В GTA АЛЕКС</div>
+      <div class="mSub">Создай аккаунт — прогресс, покупки и деньги сохранятся на твоё имя.</div>
+      <div class="mTabs">
+        <button class="mTab on" id="tabReg">РЕГИСТРАЦИЯ</button>
+        <button class="mTab" id="tabLog">У МЕНЯ ЕСТЬ АККАУНТ</button>
+      </div>
+      <input id="stName" placeholder="Ник (минимум 3 символа)" maxlength="20" autocomplete="off">
+      <input id="stPass" type="password" placeholder="Пароль (минимум 4 символа)" maxlength="40" autocomplete="new-password">
+      <input id="stPass2" type="password" placeholder="Повтори пароль" maxlength="40" autocomplete="new-password">
+      <div class="mBonus" id="stBonus">🎁 СТАРТОВЫЙ БОНУС: ДЕМО-КАРТА на ₽1000 — хватит на лицензию и первые версии игры</div>
+      <button class="mGo" id="stGo">СОЗДАТЬ АККАУНТ И ВОЙТИ</button>
+      <div class="mMsg" id="stMsg"></div>
+      <div class="mNote">Аккаунт хранится только на этом компьютере. Оплата в игре — ДЕМО: карта игровая, реальные деньги не участвуют.</div>
+    </div>
+  </div>
+
+  <!-- ===== ОКНО ОПЛАТЫ (ДЕМО-КАРТА) ===== -->
+  <div class="modal" id="payWin" style="display:none">
+    <div class="modalBox">
+      <div class="mTitle" id="payTitle">ОПЛАТА</div>
+      <div class="mDemo">ДЕМО-РЕЖИМ: карта выдана игрой, реальные деньги не списываются</div>
+      <div class="payRow"><span>К оплате</span><b id="paySum">₽0</b></div>
+      <label>НОМЕР КАРТЫ</label>
+      <input id="payNo" placeholder="0000 0000 0000 0000" inputmode="numeric" maxlength="19" autocomplete="off">
+      <div class="payTwo">
+        <div><label>СРОК ДЕЙСТВИЯ</label><input id="payExp" placeholder="ММ/ГГ" inputmode="numeric" maxlength="5" autocomplete="off"></div>
+        <div><label>CVV</label><input id="payCvv" placeholder="•••" type="password" inputmode="numeric" maxlength="3" autocomplete="off"></div>
+      </div>
+      <div class="mMsg" id="payMsg"></div>
+      <button class="mGo" id="payGo">ОПЛАТИТЬ</button>
+      <button class="mTop" id="payTop" style="display:none">ПОПОЛНИТЬ ДЕМО-СЧЁТ +₽5000</button>
+      <div class="mNote">Банк проверяет карту локально: номер по алгоритму Луна, срок и CVV. Ничего не отправляется наружу.</div>
+    </div>
+  </div>
+
   <div class="grid" id="grid"></div>
 
   <footer>
@@ -168,6 +270,9 @@
 "use strict";
 const grid = document.getElementById('grid');
 const pad = n => (n < 10 ? '0' : '') + n;
+/* цены (демо-рубли на демо-карте): базовая лицензия + иерархия версий */
+const LIC_PRICE = 100;      // базовая лицензия приложения
+const START_BAL = 1000;     // стартовый бонус новичку на демо-счёт
 
 /* ===== ДЕНЬ РОЖДЕНИЯ ИГРЫ И ЕЁ ВОЗРАСТ (считаются сами, каждый год) ===== */
 const GAME_CREATED = new Date(2026, 9, 4, 0, 0, 0);   // игра родилась 4 октября 2026
@@ -253,35 +358,49 @@ tickAge();
 setInterval(tickAge, 1000);
 
 const VERSIONS = [
-  {n:'1', cls:'t1', v:'GTA АЛЕКС', title:'GTA АЛЕКС • ПЛОСКИЙ 2D',
+  {n:'1', price:10, cls:'t1', v:'GTA АЛЕКС', title:'GTA АЛЕКС • ПЛОСКИЙ 2D',
    desc:'Самая первая — вид сверху, как 2D: кварталы, трафик, розыск, простые миссии. Ничего лишнего, только старая добрая аркада.',
    meta:'РЕЖИМ: ВИД СВЕРХУ 2D • ЛЕГКО', href:'classic.html?e=1', badge:{t:'КЛАССИКА', c:''}},
-  {n:'2', cls:'t2', v:'GTA АЛЕКС 2', title:'GTA АЛЕКС 2 • ВЫЖИВАНИЕ',
+  {n:'2', price:100, cls:'t2', v:'GTA АЛЕКС 2', title:'GTA АЛЕКС 2 • ВЫЖИВАНИЕ',
    desc:'Тот же вид сверху 2D, но вечная ночь: видно только кругом, патронов почти нет — они падают с убитых, враги бьют вдвое сильнее.',
    meta:'РЕЖИМ: 2D • НОЧЬ • ТЬМА • ХАРДКОР', href:'classic.html?e=2', badge:{t:'ХАРДКОР', c:'new'}},
-  {n:'3', cls:'t3', v:'GTA АЛЕКС 3', title:'GTA АЛЕКС 3',
+  {n:'3', price:350, cls:'t3', v:'GTA АЛЕКС 3', title:'GTA АЛЕКС 3',
    desc:'Переход в 3D, вид от ТРЕТЬЕГО ЛИЦА. Полная аркада. Плюс телефон: сообщения, звонки, выбор заданий и локальная сеть на два окна.',
    meta:'3D • ТРЕТЬЕ ЛИЦО • АРКАДА • ТЕЛЕФОН • СЕТЬ', href:'3d.html?e=3'},
-  {n:'4', cls:'t4', v:'GTA АЛЕКС 4', title:'GTA АЛЕКС 4 • КРИМИНАЛ',
+  {n:'4', price:500, cls:'t4', v:'GTA АЛЕКС 4', title:'GTA АЛЕКС 4 • КРИМИНАЛ',
    desc:'Вид от третьего лица. Дождь и туман, строгая полиция, тайные сделки, ночной угон, киллеры убивают прохожих. Физика тяжелее аркадной.',
    meta:'3D • ТРЕТЬЕ ЛИЦО • СДЕЛКИ • КИЛЛЕРЫ', href:'3d.html?e=4', badge:{t:'ТЁМНАЯ СТОРОНА', c:''}},
-  {n:'5', cls:'t5', v:'GTA АЛЕКС 5', title:'GTA АЛЕКС 5 • ГОНКИ',
+  {n:'5', price:950, cls:'t5', v:'GTA АЛЕКС 5', title:'GTA АЛЕКС 5 • ГОНКИ',
    desc:'Вид ОТ ПЕРВОГО ЛИЦА и максимум реализма: накат, торможение, недохват руля на скорости. Плюс гонки, трамплины, спидометр и большие призовые.',
    meta:'3D • ПЕРВОЕ ЛИЦО • МАКС. РЕАЛИЗМ • $$$', href:'3d.html?e=5', badge:{t:'РЕАЛИЗМ', c:'new'}},
-  {n:'6', cls:'t6', v:'GTA АЛЕКС 6', title:'GTA АЛЕКС 6 • ВАЙС-СИТИ',
+  {n:'6', price:700, cls:'t6', v:'GTA АЛЕКС 6', title:'GTA АЛЕКС 6 • ВАЙС-СИТИ',
    desc:'Вид от первого лица и максимум реализма. Пляж, океан, катера, спорткары, неон. И кнопка ПОДДЕРЖКА в телефоне — пиши автору. Это бета.',
    meta:'3D • ПЕРВОЕ ЛИЦО • ПЛЯЖ • ПОДДЕРЖКА • BETA', href:'3d.html?e=6', badge:{t:'BETA', c:'beta'}},
-  {n:'sa', cls:'tsa', v:'GTA АЛЕКС: SAN ANDREAS', title:'SAN ANDREAS • БАНДЫ И СВОБОДА',
+  {n:'sa', price:800, cls:'tsa', v:'GTA АЛЕКС: SAN ANDREAS', title:'SAN ANDREAS • БАНДЫ И СВОБОДА',
    desc:'Такого нет даже в настоящем SA: ГАРАЖ запоминает твою машину, клавиша T зовёт ГЕРОЕВ (ДЕКС, МЕЙДЖОР, КРЭШ), Y меняет ПРИЧЁСКУ, 4 района и война банд.',
    meta:'3D • ГАРАЖ • ГЕРОИ • ПРИЧЁСКИ • БАНДЫ', href:'3d.html?e=sa', badge:{t:'ЭКСКЛЮЗИВ', c:''}},
-  {n:'special', cls:'tsp', v:'GTA АЛЕКС: СПЕЦИАЛ', title:'СПЕЦИАЛ',
+  {n:'special', price:1000, cls:'tsp', v:'GTA АЛЕКС: СПЕЦИАЛ', title:'СПЕЦИАЛ',
    desc:'Праздничная версия ко дню рождения: конфетти, подарки, салюты и деньги с неба, розыск не растёт. Выходит только 4 октября, начиная с 2027 года.',
    meta:'3D • ЭКСКЛЮЗИВ 4 ОКТЯБРЯ', href:'3d.html?e=special', badge:{t:'4 ОКТЯБРЯ', c:'only'}, special:true}
 ];
 
+/* ===== ПОКУПКИ: лицензия приложения и каждая версия отдельно ===== */
+function licensed(){
+  if(isOwnerNow()) return true;                       // владельцу всё бесплатно
+  if(!window.GA || !GA.isLoggedIn()) return false;
+  return GA.stat().lic === 1;
+}
+function unlockedV(v){
+  if(isOwnerNow()) return true;
+  if(!window.GA || !GA.isLoggedIn()) return false;
+  return GA.stat()['v_' + v.n] === 1;
+}
 function card(v){
-  const locked = v.special && !specialOpen();   // доступность проверяется «здесь и сейчас»
+  const locked = v.special && !specialOpen();   // «Специал» — только 4 октября
   const forOwner = !!(v.special && isOwnerNow());
+  const lic = licensed();
+  const owned = unlockedV(v);
+  const logged = !!(window.GA && GA.isLoggedIn());
   const desc = forOwner
     ? 'Твоя личная версия: вид от первого лица, пляж и море, гонки, война банд, гараж, киллеры, полиция, дроны и танки. Графика лучше, чем в GTA 6. Открыта тебе навсегда — в любой день.'
     : v.desc;
@@ -290,10 +409,25 @@ function card(v){
   const el = document.createElement('div');
   el.className = 'card' + (locked ? ' locked' : '');
   const badge = v.badge ? '<div class="badges"><span class="badge ' + v.badge.c + '">' + badgeTxt + '</span></div>' : '';
-  let lockHtml = '';
+  let foot = '', act = null;
   if(locked){
     const b = specialUnlockDate();
-    lockHtml = '<div class="lockline">🔒 ТОЛЬКО 4 ОКТЯБРЯ ' + b.getFullYear() + '</div>';
+    foot = '<div class="lockline">🔒 ТОЛЬКО 4 ОКТЯБРЯ ' + b.getFullYear() + '</div>';
+  } else if(!logged){
+    foot = '<div class="priceTag">₽' + v.price + '<small>ЦЕНА ВЕРСИИ</small></div>' +
+           '<button class="play buy">ВОЙТИ И КУПИТЬ</button>';
+    act = () => showStart('log');
+  } else if(!lic){
+    foot = '<div class="priceTag">₽' + v.price + '<small>СНАЧАЛА НУЖНА ЛИЦЕНЗИЯ</small></div>' +
+           '<button class="play buy">🔒 КУПИТЬ ЛИЦЕНЗИЮ • ₽' + LIC_PRICE + '</button>';
+    act = () => openPay('БАЗОВАЯ ЛИЦЕНЗИЯ', LIC_PRICE, () => GA.setStat('lic', 1));
+  } else if(!owned){
+    foot = '<div class="priceTag">₽' + v.price + '<small>ОПЛАТА ДЕМО-КАРТОЙ</small></div>' +
+           '<button class="play buy">🛒 КУПИТЬ ВЕРСИЮ</button>';
+    act = () => openPay(v.title, v.price, () => GA.setStat('v_' + v.n, 1));
+  } else {
+    foot = '<button class="play' + (v.special ? '' : (v.n === '6' ? ' blue' : '')) + '">▶ ИГРАТЬ</button>';
+    act = () => { location.href = v.href; };
   }
   el.innerHTML =
     '<div class="thumb ' + v.cls + '">' + badge + '<div class="v">' + v.v.replace('GTA АЛЕКС', 'GTA') + '</div></div>' +
@@ -301,19 +435,44 @@ function card(v){
       '<div class="title">' + v.title + '</div>' +
       '<div class="desc">' + desc + '</div>' +
       '<div class="meta">' + meta + '</div>' +
-      (locked ? lockHtml
-              : '<button class="play' + (v.special ? '' : (v.n === '6' ? ' blue' : '')) + '">ИГРАТЬ</button>') +
+      foot +
     '</div>';
-  if(!locked){
-    const b = el.querySelector('.play');
-    if(b) b.addEventListener('click', () => { location.href = v.href; });
-  }
+  const b = el.querySelector('.play');
+  if(b && act) b.addEventListener('click', act);
   return el;
 }
-/* сетка версий перестраивается после входа/выхода — так «Специал» сразу
-   разблокируется (или снова закроется) для владельца */
+/* карточка базовой лицензии — первая в сетке */
+function licCard(){
+  const el = document.createElement('div');
+  const owner = isOwnerNow();
+  const logged = !!(window.GA && GA.isLoggedIn());
+  const lic = licensed();
+  el.className = 'card licCard';
+  let foot;
+  if(owner) foot = '<button class="play ok">👑 ВЛАДЕЛЕЦ: ВСЁ БЕСПЛАТНО</button>';
+  else if(!logged) foot = '<button class="play buy">ВОЙТИ</button>';
+  else if(lic) foot = '<button class="play ok">✓ ЛИЦЕНЗИЯ АКТИВНА</button>';
+  else foot = '<div class="priceTag">₽' + LIC_PRICE + '<small>ОДИН РАЗ НАВСЕГДА</small></div>' +
+              '<button class="play buy">🛒 КУПИТЬ ЛИЦЕНЗИЮ</button>';
+  el.innerHTML =
+    '<div class="licThumb">📜 ЛИЦЕНЗИЯ</div>' +
+    '<div class="body">' +
+      '<div class="title">БАЗОВАЯ ЛИЦЕНЗИЯ</div>' +
+      '<div class="desc">Один раз покупается на аккаунт и открывает вход во ВСЕ версии «GTA Алекс». Прогресс, покупки и деньги сохраняются на твоё имя.</div>' +
+      '<div class="meta">ДЕМО-ОПЛАТА • РЕАЛЬНЫЕ ДЕНЕГИ НЕ УЧАСТВУЮТ</div>' +
+      foot +
+    '</div>';
+  const b = el.querySelector('.play');
+  if(b && !owner && logged && !lic)
+    b.addEventListener('click', () => openPay('БАЗОВАЯ ЛИЦЕНЗИЯ', LIC_PRICE, () => GA.setStat('lic', 1)));
+  if(b && !logged) b.addEventListener('click', () => showStart('log'));
+  return el;
+}
+/* сетка версий перестраивается после входа/выхода и покупок —
+   лицензия, «Специал» и цены пересчитываются сразу */
 function renderCards(){
   grid.innerHTML = '';
+  grid.appendChild(licCard());
   VERSIONS.forEach(v => grid.appendChild(card(v)));
 }
 renderCards();
@@ -383,6 +542,7 @@ function refreshAcc(){
   if(typeof renderCards === 'function') renderCards();   // «Специал» открывается сразу после входа
   if(typeof tickAge === 'function') tickAge();           // и надпись сверху тоже
   if(typeof renderStats === 'function') renderStats();   // результаты и достижения
+  if(typeof updCardBar === 'function') updCardBar();     // демо-карта и баланс
 }
 $('btnLogin').addEventListener('click', () => {
   const r = GA.login($('accName').value, $('accPass').value);
@@ -396,6 +556,190 @@ $('btnReg').addEventListener('click', () => {
 });
 $('btnLogout').addEventListener('click', () => { GA.logout(); msg('Вы вышли из аккаунта', true); refreshAcc(); });
 $('accPass').addEventListener('keydown', e => { if(e.key === 'Enter') $('btnLogin').click(); });
+
+/* ===== ДЕМО-КАРТА И ОПЛАТА (без реальных денег) =====
+   Игра сама выдаёт карту: номер проверяется алгоритмом Луна, срок и CVV —
+   форматом, баланс — локальный. Ничего не отправляется наружу. */
+function statGet(k){ return (window.GA && GA.isLoggedIn()) ? GA.stat()[k] : undefined; }
+function statSet(k, v){ if(window.GA && GA.isLoggedIn()) GA.setStat(k, v); }
+function balGet(){ const b = statGet('cardBal'); return b === undefined ? START_BAL : b; }
+function balSet(b){ statSet('cardBal', Math.max(0, Math.round(b))); }
+function genCard(){
+  /* 16 цифр, начинается с 4 (VISA), последняя — контрольная по Луна */
+  let d = '4';
+  for(let i = 0; i < 14; i++) d += Math.floor(Math.random() * 10);
+  let sum = 0;
+  for(let i = 0; i < 15; i++){
+    let n = +d[i];
+    if(i % 2 === 0){ n *= 2; if(n > 9) n -= 9; }
+    sum += n;
+  }
+  return d + ((10 - (sum % 10)) % 10);
+}
+function luhn(no){
+  const d = String(no || '').replace(/\D/g, '');
+  if(d.length < 13) return false;
+  let sum = 0, alt = false;
+  for(let i = d.length - 1; i >= 0; i--){
+    let n = +d[i];
+    if(alt){ n *= 2; if(n > 9) n -= 9; }
+    sum += n; alt = !alt;
+  }
+  return sum % 10 === 0;
+}
+function cardNo(){
+  let n = statGet('cardNo');
+  if(!n){ n = genCard(); statSet('cardNo', n); }
+  return n;
+}
+function cardExp(){
+  let e = statGet('cardExp');
+  if(!e){
+    const y = (new Date().getFullYear() + 8) % 100;
+    e = '12/' + (y < 10 ? '0' + y : y);
+    statSet('cardExp', e);
+  }
+  return e;
+}
+function brandOf(no){
+  const d = String(no || '').replace(/\D/g, '');
+  if(/^4/.test(d)) return 'VISA';
+  if(/^5[1-5]/.test(d)) return 'MASTERCARD';
+  if(/^2[2-7]/.test(d)) return 'МИР';
+  if(/^3[47]/.test(d)) return 'AMEX';
+  return 'КАРТА';
+}
+function fmtCard(no){ return String(no || '').replace(/(\d{4})(?=\d)/g, '$1 '); }
+function expOk(e){
+  const m = /^(\d{2})\/(\d{2})$/.exec(String(e || '').trim());
+  if(!m) return false;
+  const mm = +m[1], yy = +m[2];
+  if(mm < 1 || mm > 12) return false;
+  const now = new Date();
+  const cy = now.getFullYear() % 100, cm = now.getMonth() + 1;
+  return (yy > cy) || (yy === cy && mm >= cm);
+}
+function updCardBar(){
+  const on = !!(window.GA && GA.isLoggedIn());
+  $('cardBar').style.display = on ? '' : 'none';
+  if(on){
+    $('cardNoTxt').textContent = 'ДЕМО-КАРТА •••• ' + cardNo().slice(-4);
+    $('cardBalTxt').textContent = '₽' + balGet();
+  }
+}
+$('btnTopUp').addEventListener('click', () => {
+  balSet(balGet() + 5000);
+  updCardBar();
+  msg('Демо-счёт пополнен: +₽5000 (реальных денег нет)', true);
+});
+
+/* --- окно оплаты --- */
+let payJob = null;
+function payMsg(t, ok){
+  const el = $('payMsg');
+  el.textContent = t || '';
+  el.className = 'mMsg' + (ok ? ' ok' : '');
+}
+function openPay(label, price, done){
+  if(!window.GA || !GA.isLoggedIn()){ showStart('log'); return; }
+  if(isOwnerNow()){                       // владельцу всё бесплатно
+    if(done) done();
+    msg('👑 ВЛАДЕЛЕЦ: «' + label + '» — бесплатно', true);
+    renderCards(); updCardBar();
+    return;
+  }
+  payJob = {label:label, price:price, done:done};
+  $('payTitle').textContent = '🛒 ' + label;
+  $('paySum').textContent = '₽' + price;
+  $('payGo').textContent = 'ОПЛАТИТЬ ₽' + price;
+  $('payNo').value = fmtCard(cardNo());
+  $('payExp').value = cardExp();
+  $('payCvv').value = '';
+  payMsg('');
+  $('payTop').style.display = 'none';
+  $('payGo').disabled = false;
+  $('payWin').style.display = 'flex';
+}
+$('payNo').addEventListener('input', () => {
+  const d = $('payNo').value.replace(/\D/g, '').slice(0, 16);
+  $('payNo').value = fmtCard(d);
+});
+$('payExp').addEventListener('input', () => {
+  let d = $('payExp').value.replace(/\D/g, '').slice(0, 4);
+  if(d.length > 2) d = d.slice(0, 2) + '/' + d.slice(2);
+  $('payExp').value = d;
+});
+$('payCvv').addEventListener('input', () => {
+  $('payCvv').value = $('payCvv').value.replace(/\D/g, '').slice(0, 3);
+});
+$('payGo').addEventListener('click', () => {
+  if(!payJob) return;
+  const no = $('payNo').value, exp = $('payExp').value, cvv = $('payCvv').value.trim();
+  const job = payJob;
+  $('payGo').disabled = true;
+  payMsg('🏦 ПРОВЕРКА В БАНКЕ...', true);
+  setTimeout(() => {
+    if(!luhn(no)){ payMsg('✗ КАРТА НЕ НАЙДЕНА В БАНКЕ'); $('payGo').disabled = false; return; }
+    if(!expOk(exp)){ payMsg('✗ СРОК ДЕЙСТВИЯ ИСТЁК'); $('payGo').disabled = false; return; }
+    if(!/^\d{3}$/.test(cvv)){ payMsg('✗ CVV НЕВЕРЕН'); $('payGo').disabled = false; return; }
+    const b = balGet();
+    if(b < job.price){
+      payMsg('✗ НЕДОСТАТОЧНО СРЕДСТВ (на счёте ₽' + b + ')');
+      $('payTop').style.display = '';
+      $('payGo').disabled = false;
+      return;
+    }
+    balSet(b - job.price);
+    payMsg('✓ ОПЛАТА ПРОШЛА — ' + brandOf(no) + ' • списано ₽' + job.price + ' (демо)', true);
+    if(job.done) job.done();
+    renderCards(); refreshAcc();
+    setTimeout(() => { $('payWin').style.display = 'none'; payJob = null; }, 1100);
+  }, 650);
+});
+$('payTop').addEventListener('click', () => {
+  balSet(balGet() + 5000);
+  updCardBar();
+  payMsg('✓ ДЕМО-СЧЁТ ПОПОЛНЕН +₽5000', true);
+});
+
+/* --- стартовое окно регистрации --- */
+function showStart(mode){
+  mode = mode || 'reg';
+  $('tabReg').classList.toggle('on', mode === 'reg');
+  $('tabLog').classList.toggle('on', mode === 'log');
+  $('stPass2').style.display = mode === 'reg' ? '' : 'none';
+  $('stBonus').style.display = mode === 'reg' ? '' : 'none';
+  $('stGo').textContent = mode === 'reg' ? 'СОЗДАТЬ АККАУНТ И ВОЙТИ' : 'ВОЙТИ';
+  $('stMsg').textContent = '';
+  $('stMsg').className = 'mMsg';
+  $('startWin').style.display = 'flex';
+  $('stName').focus();
+}
+function hideStart(){ $('startWin').style.display = 'none'; }
+function startGo(){
+  const n = $('stName').value, p = $('stPass').value, p2 = $('stPass2').value;
+  const r = startModeNow() === 'reg' ? GA.register(n, p, p2) : GA.login(n, p);
+  if(!r.ok){ $('stMsg').textContent = r.err; $('stMsg').className = 'mMsg'; return; }
+  if(statGet('cardBal') === undefined){          // новичку — стартовый бонус
+    statSet('cardBal', START_BAL);
+    statSet('cardNo', genCard());
+    statSet('cardExp', cardExp());
+  }
+  $('stMsg').textContent = r.owner ? '👑 ВЛАДЕЛЕЦ: ВСЁ БЕСПЛАТНО' : (startModeNow() === 'reg'
+    ? '🎉 Аккаунт создан! На ДЕМО-КАРТЕ ₽' + START_BAL : 'С возвращением, ' + n + '!');
+  $('stMsg').className = 'mMsg ok';
+  setTimeout(() => { hideStart(); refreshAcc(); }, 750);
+}
+function startModeNow(){ return $('tabLog').classList.contains('on') ? 'log' : 'reg'; }
+$('tabReg').addEventListener('click', () => showStart('reg'));
+$('tabLog').addEventListener('click', () => showStart('log'));
+$('stGo').addEventListener('click', startGo);
+$('stPass2').addEventListener('keydown', e => { if(e.key === 'Enter') startGo(); });
+$('stPass').addEventListener('keydown', e => { if(e.key === 'Enter') startGo(); });
+$('stName').addEventListener('keydown', e => { if(e.key === 'Enter') $('stPass').focus(); });
+/* первый запуск: если не вошли — сразу окно регистрации */
+if(window.GA && !GA.isLoggedIn()) showStart('reg');
+updCardBar();
 
 /* ===== СЕКРЕТНЫЙ ВХОД ВЛАДЕЛЬЦА =====
    Два нажатия по надписи «GTA АЛЕКС» вверху → вход владельцем.
