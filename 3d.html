@@ -67,6 +67,20 @@
     border:1px solid #3a3c48; }
   @keyframes clpulse { 50% { opacity:.45; } }
   /* ===== ТЕЛЕФОН ===== */
+  #shop { display:none; position:fixed; left:50%; top:50%; transform:translate(-50%,-50%);
+    width:352px; max-height:78vh; background:rgba(14,16,22,0.97); border:2px solid #3a3d4a;
+    border-radius:14px; padding:14px; z-index:60; font-family:monospace; color:#e8e9ef;
+    box-shadow:0 14px 56px rgba(0,0,0,0.65); }
+  #shop .shTop { font-size:15px; font-weight:bold; letter-spacing:2px; color:#ffd75e; text-align:center; }
+  #shop .shMoney { text-align:center; color:#9dffb0; font-size:13px; margin:4px 0 8px; }
+  #shop .shItem { display:flex; justify-content:space-between; gap:8px; padding:9px 10px; margin-top:6px;
+    background:#1c1f28; border:2px solid #2c2f3a; border-radius:9px; cursor:pointer; font-size:13px; }
+  #shop .shItem.sel { border-color:#ffd75e; background:#262a36; }
+  #shop .shItem.dis { opacity:0.45; cursor:default; }
+  #shop .shItem .p { color:#9dffb0; white-space:nowrap; }
+  #shop .shItem.dis .p { color:#e07a7a; }
+  #shop .shSub { display:block; font-size:10px; color:#8b8d98; margin-top:2px; }
+  #shop .shHint { text-align:center; font-size:10px; color:#6e6f78; margin-top:10px; letter-spacing:1px; }
   #phone { display:none; position:fixed; right:18px; top:50%; transform:translateY(-50%);
     width:300px; max-height:86vh; overflow:auto; z-index:30;
     background:linear-gradient(180deg,#15161c,#0b0c10); border:3px solid #000; border-radius:26px;
@@ -160,6 +174,7 @@
     <button class="phApp" data-panel="pMissions"><b>🎯</b>ЗАДАНИЯ</button>
     <button class="phApp" data-panel="pRadio"><b>📻</b>РАДИО</button>
     <button class="phApp" data-panel="pNet"><b>🌐</b>СЕТЬ</button>
+    <button class="phApp" data-panel="pDelivery"><b>🛒</b>ДОСТАВКА</button>
     <button class="phApp support" data-panel="pSupport"><b>🆘</b>ПОДДЕРЖКА ИГРОКОВ</button>
   </div>
   <div class="phPanel" id="pInbox">
@@ -208,6 +223,12 @@
     <b>РАДИО</b><br>ALEX FM • WAVE 103 • K-DST<br>
     <span style="color:#6e6f78">Переключение: клавиша R в машине</span>
   </div>
+  <div class="phPanel" id="pDelivery">
+    <b>ДОСТАВКА ЕДЫ</b><br>
+    <span style="color:#6e6f78">Курьер найдёт тебя где угодно • склад: <span id="phDelivStock">—</span></span>
+    <div id="phDelivList" style="margin-top:8px;"></div>
+    <span id="phDelivNow" style="display:block;margin-top:8px;color:#ffd75e;font-size:11px;"></span>
+  </div>
   <div class="phPanel" id="pSupport">
     <b style="color:#8fc2ff">ПОДДЕРЖКА GTA АЛЕКС</b><br>
     Возникли проблемы, баги или есть идеи? Пишите и звоните — автор читает всё.<br>
@@ -235,6 +256,14 @@
   <div class="clHint">
     <b>ENTER</b> — принять / положить &nbsp;•&nbsp; <b>ESC</b> — отклонить
   </div>
+</div>
+
+<!-- ===== МЕНЮ ПОКУПКИ: сам выбираешь товар / класс / цену ===== -->
+<div id="shop">
+  <div class="shTop" id="shTitle">МАГАЗИН</div>
+  <div class="shMoney" id="shMoney">$0</div>
+  <div class="shList" id="shList"></div>
+  <div class="shHint">↑↓ — ВЫБОР • ENTER — КУПИТЬ • ESC — ЗАКРЫТЬ</div>
 </div>
 
 <script src="three.min.js"></script>
@@ -729,6 +758,7 @@ sun.shadow.camera.left = -SB; sun.shadow.camera.right = SB;
 sun.shadow.camera.top = SB; sun.shadow.camera.bottom = -SB;
 sun.shadow.camera.near = 1; sun.shadow.camera.far = 340;
 sun.shadow.bias = HQ ? -0.0004 : -0.0008;
+sun.shadow.normalBias = 0.03;   // против мерцания теней (acne) на стенах и земле
 sun.shadow.radius = HQ ? 2.5 : 1;
 scene.add(sun); scene.add(sun.target);
 
@@ -943,7 +973,7 @@ function buildCity(){
     b.mesh = m; b.mat = mat;
     const lip = new THREE.Mesh(new THREE.BoxGeometry(b.w + 0.3, 0.4, b.h + 0.3),
       new THREE.MeshLambertMaterial({color:0x4a4d55}));
-    lip.position.set(b.cx, b.hgt + 0.2, b.cz);
+    lip.position.set(b.cx, b.hgt + 0.22, b.cz);   // +0.02: дно lip и крыша дома не в одной плоскости
     lip.castShadow = true;
     cityGroup.add(lip);
     b.lip = lip;
@@ -981,7 +1011,8 @@ function buildCity(){
       halo.scale.set(4, 4, 1); halo.position.copy(bulb.position);
       const pool = new THREE.Mesh(new THREE.PlaneGeometry(14, 14),
         new THREE.MeshBasicMaterial({map: glowSprite, color:0xffe0a0, transparent:true, opacity:0,
-          depthWrite:false, blending: THREE.AdditiveBlending}));
+          depthWrite:false, blending: THREE.AdditiveBlending,
+          polygonOffset:true, polygonOffsetFactor:-2, polygonOffsetUnits:-4}));
       pool.rotation.x = -Math.PI/2; pool.position.set(x - 1.8, 0.05, z);
       cityGroup.add(pole, arm, bulb, halo, pool);
       lampBulbs.push({halo, pool, bulbMat});
@@ -1057,7 +1088,8 @@ function makePlace(b, kind, name, price){
   const rx = ds.x + nx * 1.35, rz = ds.z + nz * 1.35;
   const ring = new THREE.Mesh(new THREE.RingGeometry(0.95, 1.35, 18),
     new THREE.MeshBasicMaterial({color: placeColHex(kind),
-      side: THREE.DoubleSide, transparent:true, opacity:0.9, depthWrite:false}));
+      side: THREE.DoubleSide, transparent:true, opacity:0.9, depthWrite:false,
+      polygonOffset:true, polygonOffsetFactor:-2, polygonOffsetUnits:-4}));
   ring.rotation.x = -Math.PI/2; ring.position.set(rx, 0.07, rz);
   scene.add(ring); p.ring = ring;
   /* сама дверь: дубовая створка на петле, стекло, ручка */
@@ -1524,6 +1556,88 @@ function exitPlace(force){
   placeFade(); sfx.door();
 }
 /* покупка здания/компании — отдельно от входа: R, стоя перед дверью */
+/* ===== МЕНЮ ПОКУПОК: сам выбираешь товар / класс машины / цену ===== */
+const shopUI = { open:false, items:[], sel:0, title:'', buy:null };
+const shDis = it => it.disOf ? it.disOf() : !!it.dis;
+function openShop(title, items, buy){
+  shopUI.open = true; shopUI.title = title; shopUI.items = items; shopUI.buy = buy;
+  shopUI.sel = Math.max(0, items.findIndex(it => !shDis(it)));
+  document.getElementById('shop').style.display = 'block';
+  shopDraw(); blip(520, 0.05, 0.18, 'sine');
+}
+function shopClose(){ shopUI.open = false; document.getElementById('shop').style.display = 'none'; }
+function shopDraw(){
+  document.getElementById('shTitle').textContent = shopUI.title;
+  document.getElementById('shMoney').textContent = '$' + S.money;
+  const list = document.getElementById('shList');
+  list.innerHTML = '';
+  shopUI.items.forEach((it, i) => {
+    const dis = shDis(it);
+    const d = document.createElement('div');
+    d.className = 'shItem' + (i === shopUI.sel ? ' sel' : '') + (dis ? ' dis' : '');
+    let sub = it.subOf ? it.subOf() : it.sub;
+    if(typeof sub === 'function') sub = sub();
+    d.innerHTML = '<span>' + it.n + (sub ? '<span class="shSub">' + sub + '</span>' : '') + '</span>' +
+      '<span class="p">' + (dis ? (it.disTxt || 'НЕТ') : '$' + it.price) + '</span>';
+    d.onclick = () => { if(shDis(it)){ sfx.fail(); return; } shopUI.sel = i; shopDraw(); shopPick(); };
+    list.appendChild(d);
+  });
+}
+function shopMove(d){
+  if(!shopUI.items.length) return;
+  let i = shopUI.sel;
+  for(let k = 0; k < shopUI.items.length; k++){
+    i = (i + d + shopUI.items.length) % shopUI.items.length;
+    if(!shDis(shopUI.items[i])) break;
+  }
+  shopUI.sel = i; shopDraw(); blip(430, 0.025, 0.09, 'sine');
+}
+function shopPick(){
+  const it = shopUI.items[shopUI.sel];
+  if(!it || shDis(it)){ sfx.fail(); return; }
+  if(S.money < it.price){ showMsg('НЕ ХВАТАЕТ ДЕНЕГ', it.n + ' стоит $' + it.price + ' • у тебя $' + S.money, 2.8); sfx.fail(); return; }
+  S.money -= it.price;
+  if(shopUI.buy && shopUI.buy(it) === false){ S.money += it.price; shopDraw(); return; }
+  shopDraw(); blip(700, 0.08, 0.26, 'sine'); sfx.money();
+}
+function shopKeys(code){
+  if(code === 'ArrowDown' || code === 'KeyS' || code === 'KeyE'){ shopMove(1); return; }
+  if(code === 'ArrowUp' || code === 'KeyW' || code === 'KeyQ'){ shopMove(-1); return; }
+  if(code === 'Enter' || code === 'Space'){ shopPick(); return; }
+  const m = /^Digit(\d)$/.exec(code);
+  if(m){
+    const idx = (m[1] === '0' ? 9 : +m[1] - 1);
+    if(shopUI.items[idx] && !shDis(shopUI.items[idx])){ shopUI.sel = idx; shopDraw(); shopPick(); }
+    return;
+  }
+  if(code === 'Escape' || code === 'KeyR'){ shopClose(); return; }
+}
+/* остатки товаров в магазине: часть сразу может отсутствовать, поставка пополняется */
+function shopStock(p, name, max){
+  if(!p.stock) p.stock = {};
+  if(p.stock[name] === undefined) p.stock[name] = randi(0, max + 1);
+  return p.stock[name];
+}
+function restockTick(p){
+  if(S.time >= (p.restT || 0)){
+    p.restT = S.time + 25;
+    if(p.stock) for(const k in p.stock) p.stock[k] = Math.min(5, p.stock[k] + 1);
+  }
+}
+/* товар магазина: динамические остатки в подсказке */
+function shopGood(p, n, price, opts){
+  opts = opts || {};
+  return {
+    n, price,
+    disTxt: opts.disTxt || 'НЕТ В НАЛИЧИИ',
+    disOf: () => opts.busy ? opts.busy() : shopStock(p, n, opts.max === undefined ? 4 : opts.max) <= 0,
+    subOf: () => opts.sub ? opts.sub() :
+      (shopStock(p, n, opts.max === undefined ? 4 : opts.max) > 0
+        ? 'остаток ' + shopStock(p, n, opts.max === undefined ? 4 : opts.max) + ' шт'
+        : 'ожидается поставка (25 c)'),
+    use: opts.use
+  };
+}
 function placeBuy(){
   const pl = placeNear(); if(!pl) return false;
   if(!pl.price){
@@ -1546,7 +1660,7 @@ function placeBuy(){
   return true;
 }
 /* спорткар от дилера: ставим на дорогу рядом с салоном */
-function dealerCar(p){
+function dealerCar(p, kind, maxSp){
   let best = null, bd = 1e9;
   for(let i = 0; i < 40; i++){
     const q = randomRoadPoint(0);
@@ -1555,12 +1669,71 @@ function dealerCar(p){
   }
   if(!best) best = {x: clamp(p.x + 12, 6, WORLD - 6), z: clamp(p.z + 12, 6, WORLD - 6)};
   const vert = Math.abs(((best.x % CELL) + CELL) % CELL) < 1;
-  const c = makeCar(best.x, best.z, vert ? Math.PI/2 : 0, 'sport',
-                    pick([0xff2a2a, 0x18e0ff, 0xffe23f, 0x2fff7a, 0xff5cd0, 0xf5f5f5]));
-  c.type = 'parked'; c.sport = true; c.max = 30;   // стоит на месте, но быстрый
-  c.mine = true;                                    // куплена в салоне — стекло не нужно
+  const c = makeCar(best.x, best.z, vert ? Math.PI/2 : 0, kind || 'sport',
+                    kind === 'sport' ? pick([0xff2a2a, 0x18e0ff, 0xffe23f, 0x2fff7a, 0xff5cd0, 0xf5f5f5]) : undefined);
+  c.type = 'parked'; c.sport = kind === 'sport';
+  c.max = maxSp || (kind === 'sport' ? 30 : 21);
+  c.mine = true;                                    // куплена в салоне — ключи от неё, стекло не нужно
   cars.push(c);
   return c;
+}
+/* АВТОСАЛОН: покупка машины выбранного класса — ключи только от неё */
+function salonCar(p, kind, maxSp){
+  const c = dealerCar(p, kind, maxSp);
+  const nm = kind === 'sport' ? 'СПОРТ КЛАСС A' : (maxSp >= 26 ? 'КУПЕ КЛАСС B' : 'СЕДАН КЛАСС C');
+  showMsg('КУПЛЕНО: ' + nm, 'Ключи у тебя • машина ждёт у выхода — F сесть', 3.8);
+  blip(880, 0.1, 0.3, 'square');
+  statAdd('carsBought', 1);
+  return c;
+}
+function salonBike(p){
+  let best = null, bd = 1e9;
+  for(let i = 0; i < 40; i++){
+    const q = randomRoadPoint(0);
+    const d = dist(q.x, q.z, p.x, p.z);
+    if(d > 9 && d < bd){ bd = d; best = q; }
+  }
+  if(!best) best = {x: clamp(p.x + 12, 6, WORLD - 6), z: clamp(p.z + 12, 6, WORLD - 6)};
+  const vert = Math.abs(((best.x % CELL) + CELL) % CELL) < 1;
+  const b = makeBike(best.x, best.z, vert ? Math.PI/2 : 0, undefined, 'parked');
+  b.mine = true; b.max = 26;
+  cars.push(b);
+  showMsg('КУПЛЕНО: МОТОЦИКЛ', 'Ключи у тебя • ждёт у выхода — F сесть', 3.6);
+  blip(880, 0.1, 0.3, 'square');
+  statAdd('carsBought', 1);
+  return b;
+}
+/* КЛЮЧИ ОТ МАШИНЫ: работают только для ОДНОЙ машины */
+function buyCarKeys(){
+  let best = null, bd = 34;
+  for(const c of cars){
+    if(c.dead || c.mine || c === S.keyCar || c.boat) continue;
+    const dd = dist(c.x, c.z, player.x, player.z);
+    if(dd < bd && Math.abs(c.speed) < 6){ bd = dd; best = c; }
+  }
+  if(!best){ showMsg('МАШИН РЯДОМ НЕТ', 'Подойди ближе к припаркованной машине', 3); return false; }
+  S.keyCar = best;
+  showMsg('🔑 КЛЮЧИ ОТ МАШИНЫ', 'Теперь вход без стекла • только для этой одной машины', 3.4);
+  blip(640, 0.1, 0.26, 'sine');
+  statAdd('keysBought', 1);
+  return true;
+}
+/* список товаров для меню магазина: [название, цена, лечение, полное лечение, патроны] */
+function goodsList(p, arr){
+  return arr.map(a => shopGood(p, a[0], a[1], {
+    use: () => {
+      p.stock[a[0]]--;
+      const hp = a[2], full = a[3], ammo = a[4];
+      if(full) S.health = S.maxHealth;
+      else if(hp) S.health = Math.min(S.maxHealth, S.health + hp);
+      if(ammo) S.arms[ammo[0]] = (S.arms[ammo[0]] || 0) + ammo[1];
+      statAdd('shopsBought', 1); ach('shopper');
+      showMsg('КУПЛЕНО: ' + a[0],
+        (full ? 'здоровье полностью' : hp ? '+' + hp + ' здоровья' : '') +
+        (ammo ? (hp || full ? ' • ' : '') + '+' + ammo[1] + ' ' + ammo[0] : ''), 2.4);
+      blip(660, 0.08, 0.24, 'sine');
+    }
+  }));
 }
 function placeAction(){
   const ins = S.inside; if(!ins) return;
@@ -1608,54 +1781,63 @@ function placeAction(){
     blip(620, 0.1, 0.28, 'sine');
     statAdd('stationRuns', 1);
   } else if(p.kind === 'hair'){
-    /* ПАРИКМАХЕРСКАЯ: смена причёски */
-    if(p.cool > 0){ showMsg('МАСТЕР ЗАНЯТ', 'Ещё ' + Math.ceil(p.cool) + ' c', 2.2); return; }
-    if(S.money < 50){ showMsg('МАЛО ДЕНЕГ', 'Стрижка стоит $50', 2.4); return; }
-    S.money -= 50; p.cool = 3;
-    cycleHair(); statAdd('cuts', 1); ach('haircut');
-    blip(760, 0.08, 0.2, 'sine');
+    /* ПАРИКМАХЕРСКАЯ: сам выбираешь причёску из списка */
+    openShop('✂ ПАРИКМАХЕРСКАЯ • ' + p.name,
+      HAIRS.map((h, i) => shopGood(p, h.n, 50, {
+        max:0, busy:() => p.cool > 0, disTxt:'МАСТЕР ЗАНЯТ',
+        sub:() => p.cool > 0 ? 'мастер занят ещё ' + Math.ceil(p.cool) + ' c' : 'стрижка и укладка',
+        use:() => { p.cool = 3; setHair(i); statAdd('cuts', 1); ach('haircut');
+                    showMsg('ПРИЧЁСКА: ' + h.n, 'Образ обновлён', 2.4); }
+      })), it => it.use());
   } else if(p.kind === 'clothes'){
-    /* МАГАЗИН ОДЕЖДЫ: смена образа */
-    if(p.cool > 0){ showMsg('ПРИМЕРНАЯ ЗАНЯТА', 'Ещё ' + Math.ceil(p.cool) + ' c', 2.2); return; }
-    p.cool = 1;
-    cycleOutfit(); statAdd('outfits', 1); ach('fashion');
-    blip(820, 0.08, 0.2, 'square');
+    /* МАГАЗИН ОДЕЖДЫ: сам выбираешь образ */
+    openShop('👕 МАГАЗИН ОДЕЖДЫ • ' + p.name,
+      OUTFITS.map((o, i) => shopGood(p, o.n, 40, {
+        max:0, busy:() => p.cool > 0, disTxt:'ПРИМЕРНАЯ ЗАНЯТА',
+        sub:() => 'вариантов образа: ' + OUTFITS.length,
+        use:() => { p.cool = 1; applyOutfit(i); statAdd('outfits', 1); ach('fashion');
+                    showMsg('ОДЕЖДА: ' + o.n, 'Новый образ надет', 2.4); }
+      })), it => it.use());
   } else if(p.kind === 'market'){
-    /* СУПЕРМАРКЕТ: еда, аптечка, патроны */
+    /* СУПЕРМАРКЕТ: сам выбираешь, что купить — товары могут кончиться */
     if(p.cool > 0){ showMsg('КАССА ЗАНЯТА', 'Приходи через ' + Math.ceil(p.cool) + ' c', 2.2); return; }
-    if(S.money < 120){ showMsg('МАЛО ДЕНЕГ', 'Покупка стоит $120', 2.4); return; }
-    S.money -= 120; p.cool = 25;
-    S.health = S.maxHealth;
-    S.arms['9мм'] = (S.arms['9мм'] || 0) + 40;
-    S.arms['дробь'] = (S.arms['дробь'] || 0) + 16;
-    showMsg('СУПЕРМАРКЕТ: ' + p.name, 'Еда и напитки • здоровье + патроны', 3.4);
-    blip(700, 0.1, 0.25, 'sine');
-    statAdd('shopsBought', 1); ach('shopper');
+    restockTick(p);
+    openShop('🛒 ' + p.name, goodsList(p, [
+      ['БУРГЕР', 14, 30], ['ПИЦЦА', 18, 40], ['СУШИ', 24, 50],
+      ['НАПИТОК', 6, 12], ['АПТЕЧКА', 35, 60],
+      ['ПАТРОНЫ 9ММ', 40, 0, false, ['9мм', 40]],
+      ['ПАТРОНЫ ДРОБЬ', 45, 0, false, ['дробь', 16]]
+    ]), it => it.use());
   } else if(p.kind === 'pharm'){
-    /* АПТЕКА: полное восстановление здоровья */
-    if(p.cool > 0){ showMsg('ФАРМАЦЕВТ ЗАНЯТ', 'Приходи через ' + Math.ceil(p.cool) + ' c', 2.2); return; }
-    if(S.money < 60){ showMsg('МАЛО ДЕНЕГ', 'Приём стоит $60', 2.4); return; }
-    S.money -= 60; p.cool = 20;
-    S.health = S.maxHealth;
-    showMsg('АПТЕКА «ЗДОРОВЬЕ»', 'Здоровье полностью восстановлено', 3.2);
-    blip(740, 0.1, 0.22, 'sine');
-    statAdd('shopsBought', 1); ach('shopper');
+    /* АПТЕКА: сам выбираешь препарат */
+    restockTick(p);
+    openShop('✚ АПТЕКА «ЗДОРОВЬЕ»', goodsList(p, [
+      ['ПЛАСТЫРЬ', 12, 20], ['ВИТАМИНЫ', 18, 30], ['АПТЕЧКА', 30, 50],
+      ['ЗАЖИВЛЕНИЕ', 45, 75], ['ПОЛНЫЙ КУРС', 70, 0, true]
+    ]), it => it.use());
   } else if(p.kind === 'cafe'){
-    /* БАР: перекус и бодрость */
-    if(p.cool > 0){ showMsg('БАРМЕН МЫЕТ ПОСУДУ', 'Приходи через ' + Math.ceil(p.cool) + ' c', 2.2); return; }
-    if(S.money < 40){ showMsg('МАЛО ДЕНЕГ', 'Заказ стоит $40', 2.4); return; }
-    S.money -= 40; p.cool = 15;
-    S.health = Math.min(S.maxHealth, S.health + 30);
-    showMsg('БАР «УГОЛОК»', '+30 здоровья • «За город!»', 3.0);
-    blip(680, 0.1, 0.24, 'sine');
+    /* БАР: сам выбираешь закуску */
+    restockTick(p);
+    openShop('☕ БАР «УГОЛОК»', goodsList(p, [
+      ['КОФЕ', 8, 10], ['ПИРОЖОК', 11, 18], ['БУРГЕР', 16, 35],
+      ['БОРЩ', 13, 26], ['СОК', 7, 14], ['СЛОЙКА', 9, 15]
+    ]), it => it.use());
   } else if(p.kind === 'sport'){
-    /* ДИЛЕР СПОРТКАРОВ: выдают машину на тест-драйв */
-    if(p.cool > 0){ showMsg('ВЫДАЧА МАШИНЫ ИДЁТ', 'Подожди ' + Math.ceil(p.cool) + ' c', 2.2); return; }
-    p.cool = 6;
-    dealerCar(p);
-    showMsg('ТЕСТ-ДРАЙВ: ' + p.name, 'Спорткар ждёт у выхода — выходи и садись (F)', 3.8);
-    blip(880, 0.1, 0.3, 'square');
-    statAdd('testDrives', 1); ach('testdrive');
+    /* АВТОСАЛОН: сам выбираешь класс и цену; иногда конкретная машина занята */
+    if(!p.occT || S.time > p.occT){ p.occT = S.time + 90; p.occ = Math.random() < 0.5 ? -1 : randi(0, 3); }
+    openShop('🏎 АВТОСАЛОН • ' + p.name, [
+      {n:'СЕДАН • КЛАСС C', price:2400, sub:'надёжный городской',
+       disOf:() => p.occ === 0, disTxt:'ЗАНЯТА', use:() => salonCar(p, undefined, 21)},
+      {n:'КУПЕ • КЛАСС B', price:4600, sub:'мощнее и быстрее',
+       disOf:() => p.occ === 1, disTxt:'ЗАНЯТА', use:() => salonCar(p, undefined, 26)},
+      {n:'СПОРТ • КЛАСС A', price:8500, sub:'максимум скорости',
+       disOf:() => p.occ === 2, disTxt:'ЗАНЯТА', use:() => salonCar(p, 'sport', 32)},
+      {n:'МОТОЦИКЛ', price:1900, sub:'быстро между машинами',
+       disOf:() => p.occ === 3, disTxt:'ЗАНЯТА', use:() => salonBike(p)},
+      {n:'🔑 КЛЮЧИ ОТ МАШИНЫ', price:350,
+       subOf:() => S.keyCar ? 'сейчас открыта одна машина — заменить ключи?' : 'вход без стекла • только для одной машины',
+       use:() => buyCarKeys()}
+    ], it => it.use());
   } else {
     if(p.looted){ showMsg('ЗДЕСЬ ПУСТО', 'Ты уже всё забрал', 2.2); return; }
     p.looted = true;
@@ -1704,7 +1886,7 @@ if(ED.coast){
     : new THREE.PlaneGeometry(WORLD + 8, WORLD - WATER_Z + 8);
   waterMesh = new THREE.Mesh(waterGeo, waterMat);
   waterMesh.rotation.x = -Math.PI/2;
-  waterMesh.position.set(WORLD/2, 0.14, (WATER_Z + WORLD) / 2);
+  waterMesh.position.set(WORLD/2, 0.22, (WATER_Z + WORLD) / 2);
   scene.add(waterMesh);
   if(HQ) waterBase = Float32Array.from(waterGeo.attributes.position.array);
   // пальмы вдоль пляжа
@@ -1841,8 +2023,12 @@ function camZoom(dir, step, quiet){
   const z0 = camState.zoom;
   camState.zoom = Math.max(0, Math.min(14, z0 + dir * (step || 1.5)));
   if(camState.zoom === z0) return;
-  if(quiet) return;
-  if(camState.zoom < 0.05) showMsg('🔍 ПЕРВОЕ ЛИЦО', ZOOM_HOW, 1.8);
+  /* СНАП: либо ТОЧНО первое лицо (0), либо третье лицо ≥1.4 (герой виден).
+     Зона 0.05–1.4 — «полулёт» камеры позади скрытого героя: вид сбоку, не FP. */
+  if(camState.zoom < 1.4) camState.zoom = dir > 0 ? 1.4 : 0;
+  const wasFp = z0 < 0.05, nowFp = camState.zoom < 0.05;
+  if(quiet && wasFp === nowFp) return;
+  if(nowFp) showMsg('🔍 ПЕРВОЕ ЛИЦО', ZOOM_HOW, 1.8);
   else showMsg('🔍 КАМЕРА: ' + camState.zoom.toFixed(1) + ' м',
                (camState.zoom > z0 ? 'отдалилась' : 'приблизилась') + ' • ' + ZOOM_HOW, 1.8);
   blip(camState.zoom > z0 ? 520 : 700, 0.05, 0.2, 'square');
@@ -2150,14 +2336,16 @@ function makeCar(x, z, angle, type, color){
   g.add(hl, tl);
   const beam = new THREE.Mesh(new THREE.PlaneGeometry(5, 17),
     new THREE.MeshBasicMaterial({map:beamTex, transparent:true, opacity:0, depthWrite:false,
-      blending:THREE.AdditiveBlending, color:0xfff4d0}));
+      blending:THREE.AdditiveBlending, color:0xfff4d0,
+      polygonOffset:true, polygonOffsetFactor:-2, polygonOffsetUnits:-4}));
   beam.rotation.x = -Math.PI/2;
   beam.rotation.z = Math.PI/2;
   beam.position.set(10, 0.07, 0);
   g.add(beam);
   const pool = new THREE.Mesh(new THREE.PlaneGeometry(7, 7),
     new THREE.MeshBasicMaterial({map:glowSprite, transparent:true, opacity:0, depthWrite:false,
-      blending:THREE.AdditiveBlending, color:0xfff0c0}));
+      blending:THREE.AdditiveBlending, color:0xfff0c0,
+      polygonOffset:true, polygonOffsetFactor:-2, polygonOffsetUnits:-4}));
   pool.rotation.x = -Math.PI/2; pool.position.set(3.4, 0.06, 0);
   g.add(pool);
 
@@ -2237,7 +2425,8 @@ function makeBike(x, z, angle, color, type){
   /* фара и световое пятно (днём гаснут, как у машины) */
   const beam = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 13),
     new THREE.MeshBasicMaterial({map:beamTex, transparent:true, opacity:0, depthWrite:false,
-      blending:THREE.AdditiveBlending, color:0xfff4d0}));
+      blending:THREE.AdditiveBlending, color:0xfff4d0,
+      polygonOffset:true, polygonOffsetFactor:-2, polygonOffsetUnits:-4}));
   beam.rotation.x = -Math.PI/2; beam.rotation.z = Math.PI/2;
   beam.position.set(7.5, 0.07, 0); g.add(beam);
   const pool = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 4.6),
@@ -3154,7 +3343,7 @@ function updateViewModel(dt){
   if(!viewGun) return;
   const inCar = !!S.inCar;
   // при отдалённой камере (F3) видно героя — руку от первого лица прячем
-  viewGun.visible = !inCar && !S.dead && S.fpModel;
+  viewGun.visible = !inCar && !S.dead && S.fpModel && camState.zoom < 1.4;
   if(inCar || S.dead || camState.zoom >= 2.5) return;
   const w = WP();
   const bob = Math.sin(player.anim * 1.1) * 0.012 * player.moving;
@@ -3314,14 +3503,17 @@ const HAIRS = [
   {n:'ЛЬДЫНЬ',      col:0x9fe8ff, s:[1.1, 1.4, 1.1], p:[-0.02, 1.86, 0]}
 ];
 let hairIdx = 0;
-function cycleHair(){
-  hairIdx = (hairIdx + 1) % HAIRS.length;
+function setHair(i){
+  hairIdx = ((i % HAIRS.length) + HAIRS.length) % HAIRS.length;
   const hcfg = HAIRS[hairIdx];
   const hr = hero.hair;
   hr.material.color.setHex(hcfg.col);
   hr.scale.set(hcfg.s[0], hcfg.s[1], hcfg.s[2]);
   hr.position.set(hcfg.p[0], hcfg.p[1], hcfg.p[2]);
-  showMsg('ПРИЧЁСКА: ' + hcfg.n, 'Сменить ещё раз — клавиша Y', 2.4);
+}
+function cycleHair(){
+  setHair(hairIdx + 1);
+  showMsg('ПРИЧЁСКА: ' + HAIRS[hairIdx].n, 'Сменить ещё раз — клавиша Y', 2.4);
   sfx.mission();
 }
 
@@ -3359,10 +3551,12 @@ function cycleOutfit(){
 const GARAGE = {x: 6 * CELL, z: 6 * CELL};   // гараж игрока стоит на перекрёстке
 // видимая метка гаража
 const garBox = new THREE.Mesh(new THREE.BoxGeometry(9, 0.12, 7),
-  new THREE.MeshBasicMaterial({color:0x4bd86a, transparent:true, opacity:0.35}));
+  new THREE.MeshBasicMaterial({color:0x4bd86a, transparent:true, opacity:0.35,
+    polygonOffset:true, polygonOffsetFactor:-2, polygonOffsetUnits:-4}));
 garBox.position.set(GARAGE.x, 0.07, GARAGE.z);
 const garRing = new THREE.Mesh(new THREE.RingGeometry(5.4, 6.2, 32),
-  new THREE.MeshBasicMaterial({color:0x4bd86a, transparent:true, opacity:0.7, side:THREE.DoubleSide}));
+  new THREE.MeshBasicMaterial({color:0x4bd86a, transparent:true, opacity:0.7, side:THREE.DoubleSide,
+    polygonOffset:true, polygonOffsetFactor:-2, polygonOffsetUnits:-4}));
 garRing.rotation.x = -Math.PI/2;
 garRing.position.set(GARAGE.x, 0.09, GARAGE.z);
 if(ED.garage){ scene.add(garBox); scene.add(garRing); }
@@ -3651,8 +3845,9 @@ function killPed(p, bloody, crime, arrest){
     for(let i = 0; i < 8; i++)
       spawnPart(p.x, 1.1, p.z, rand(-4,4), rand(1,5), rand(-4,4), rand(0.3,0.7), 0xa01818, 12);
     const stain = new THREE.Mesh(new THREE.CircleGeometry(rand(0.5, 0.9), 10),
-      new THREE.MeshBasicMaterial({color:0x7a1010, transparent:true, opacity:0.7, depthWrite:false}));
-    stain.rotation.x = -Math.PI/2; stain.position.set(p.x, 0.03, p.z);
+      new THREE.MeshBasicMaterial({color:0x7a1010, transparent:true, opacity:0.7, depthWrite:false,
+        polygonOffset:true, polygonOffsetFactor:-2, polygonOffsetUnits:-4}));
+    stain.rotation.x = -Math.PI/2; stain.position.set(p.x, 0.06, p.z);
     scene.add(stain);
     stains.push(stain);
     if(stains.length > 90) scene.remove(stains.shift());
@@ -3771,7 +3966,8 @@ const markerGroup = new THREE.Group();
   beam.position.y = 30;
   const ring = new THREE.Mesh(new THREE.RingGeometry(1.8, 2.6, 24),
     new THREE.MeshBasicMaterial({color:0xf5c542, transparent:true, opacity:0.9,
-      side:THREE.DoubleSide, depthWrite:false}));
+      side:THREE.DoubleSide, depthWrite:false,
+      polygonOffset:true, polygonOffsetFactor:-2, polygonOffsetUnits:-4}));
   ring.rotation.x = -Math.PI/2; ring.position.y = 0.08;
   markerGroup.add(beam, ring);
   markerGroup.userData.ring = ring;
@@ -3801,7 +3997,7 @@ function damageCar(c, dmg, fromPlayer){
   if(c.dead) return;
   /* ===== ЧУЖАЯ МАШИНА: сперва стекло, потом угнать =====
      Пуля бьёт по стеклу чужого авто, пока не разобьётся — тогда F и +1★ */
-  if(fromPlayer && !c.glassBroke && !c.mine && c.cabin && !c.boat &&
+  if(fromPlayer && !c.glassBroke && !c.mine && c !== S.keyCar && c.cabin && !c.boat &&
      (c.type === 'parked' || c.type === 'traffic')){
     if(c.glassHp === undefined) c.glassHp = 42;
     c.glassHp -= dmg;
@@ -4252,7 +4448,7 @@ function tryEnterCar(){
     S.jetY = 0; S.jetV = 0;                          // джетпак: приземлился перед посадкой
     const wasFree = (best.type === 'parked' || best.type === 'traffic');
     /* --- ЧУЖАЯ МАШИНА: не куплена — сперва разбей стекло (стрельба) --- */
-    if(wasFree && !best.glassBroke && !best.mine && best.cabin && !best.boat){
+    if(wasFree && !best.glassBroke && !best.mine && best !== S.keyCar && best.cabin && !best.boat){
       showMsg('МАШИНА ЗАКРЫТА', 'Чужое авто — стреляй в стекло, чтобы забрать', 2.8);
       blip(160, 0.08, 0.2, 'square');
       return true;
@@ -4686,7 +4882,7 @@ function updatePlayer(dt){  player.shootCd -= dt; player.hurtCd -= dt; player.da
       if(k >= 1){
         S.roofY = c.to;
         S.roofB = c.up ? c.l.b : null;
-        S.roofH = c.up ? c.l.b.hgt : 0;
+        S.roofH = c.up ? roofTop(c.l.b) : 0;
         S.roofV = 0; S.climb = null;
         if(c.up) showMsg('НА КРЫШЕ', 'G — спуститься в переулок • сойди с кромки, чтобы спрыгнуть', 3.4);
       }
@@ -4694,7 +4890,16 @@ function updatePlayer(dt){  player.shootCd -= dt; player.hurtCd -= dt; player.da
       const b = S.roofB;
       const inside = b && player.x > b.x - 0.3 && player.x < b.x + b.w + 0.3 &&
                      player.z > b.z - 0.3 && player.z < b.z + b.h + 0.3;
-      if(b && !inside){ S.roofH = b.hgt; S.roofB = null; }   // сорвался с кромки — падаем
+      if(b && !inside && S.jumpY <= 0.02){
+        /* прыжок через переулок: встать на соседнюю крышу той же высоты или упасть */
+        let nb = null;
+        for(const q of buildings)
+          if(player.x > q.x - 0.3 && player.x < q.x + q.w + 0.3 &&
+             player.z > q.z - 0.3 && player.z < q.z + q.h + 0.3 &&
+             Math.abs(roofTop(q) - S.roofY) < 0.7){ nb = q; break; }
+        if(nb){ S.roofB = nb; S.roofH = roofTop(nb); }        // перешёл на соседнюю крышу
+        else { S.roofH = roofTop(b); S.roofB = null; }        // сорвался с кромки — падаем
+      }
       if(!S.roofB){
         S.roofV = Math.min(S.roofV + 34 * dt, 26);
         S.roofY -= S.roofV * dt;
@@ -5039,13 +5244,21 @@ function buildLadders(forced){
     for(const s of [0, 1, 2, 3]) if(addLadder(b, s, true)) break;
   }
   for(const b of buildings){
-    if(LADDERS.length >= 64) break;
+    if(LADDERS.length >= 150) break;
     if(LADDERS.some(l => l.b === b)) continue;
-    if(Math.random() > 0.16) continue;
-    addLadder(b, (Math.random() * 4) | 0, false);
+    if(Math.random() > 0.45) continue;
+    if(!addLadder(b, (Math.random() * 4) | 0, false)) continue;
+    /* вертолёт на многих высоких крышах с лестницами */
+    if(b.hgt >= 10 && b.w > 11 && b.h > 11 && helis.length < 22 && Math.random() < 0.32){
+      const heli = makeHeli(b.cx + rand(-1.5, 1.5), b.cz + rand(-1.5, 1.5), Math.random() * Math.PI * 2);
+      heli.y = roofTop(b) + 0.08; heli.parked = true;
+      helis.push(heli);
+    }
   }
 }
 /* ===== ВЕРТОЛЁТНЫЕ ПЛОЩАДКИ НА КРЫШАХ: редкие, но видны сверху ===== */
+/* поверхность крыши: коробка-парапет (lip) лежит поверх дома и выше её на 0.42 */
+function roofTop(b){ return b.hgt + 0.42; }
 function buildRooftopPads(){
   const out = [];
   for(const q of [[0,0], [1,0], [0,1], [1,1]]){
@@ -5057,12 +5270,12 @@ function buildRooftopPads(){
     out.push(b);
     const pad = new THREE.Mesh(new THREE.CylinderGeometry(4.6, 4.6, 0.1, 24),
       new THREE.MeshLambertMaterial({color:0x3a3f45}));
-    pad.position.set(b.cx, b.hgt + 0.05, b.cz); pad.receiveShadow = true; scene.add(pad);
+    pad.position.set(b.cx, b.hgt + 0.45, b.cz); pad.receiveShadow = true; scene.add(pad);
     const mark = new THREE.Mesh(new THREE.CylinderGeometry(2.1, 2.1, 0.05, 20),
       new THREE.MeshBasicMaterial({color:0xf0f0f0}));
-    mark.position.set(b.cx, b.hgt + 0.13, b.cz); scene.add(mark);
+    mark.position.set(b.cx, b.hgt + 0.53, b.cz); scene.add(mark);
     const heli = makeHeli(b.cx, b.cz, Math.random() * Math.PI * 2);
-    heli.y = b.hgt; heli.parked = true;
+    heli.y = b.hgt + 0.5; heli.parked = true;
     helis.push(heli);
   }
   return out;
@@ -5071,7 +5284,7 @@ buildLadders(buildRooftopPads());                   // позже genCity: ну�
 function ladderNear(){
   if(S.dead || S.inside || S.inCar || S.inHeli || S.climb) return null;
   const onRoof = S.roofY > 0.3;
-  let best = null, bd = onRoof ? 3.4 : 3.0;
+  let best = null, bd = onRoof ? 4.2 : 4.4;
   for(const l of LADDERS){
     if(onRoof && l.b !== S.roofB) continue;          // на крыше — только своя лестница
     const px = onRoof ? l.tx : l.x, pz = onRoof ? l.tz : l.z;
@@ -5086,7 +5299,7 @@ function climbLadder(l){
   S.climb = {t:0, dur:1.3, up, l,
              fx: player.x, fz: player.z,
              tx: up ? l.tx : l.x, tz: up ? l.tz : l.z,
-             from: S.roofY, to: up ? l.b.hgt : 0};
+             from: S.roofY, to: up ? roofTop(l.b) : 0};
   blip(360, 0.06, 0.22, 'sine');
 }
 /* приземление джетпака: жёсткий удар по ногам — реалистичный урон от высоты */
@@ -5140,7 +5353,7 @@ function exitHeli(){
     for(const b of buildings)
       if(player.x > b.x && player.x < b.x + b.w && player.z > b.z && player.z < b.z + b.h &&
          hy >= b.hgt - 1 && hy <= b.hgt + 1.5){ rb = b; break; }
-    S.roofY = hy; S.roofB = rb; S.roofH = rb ? rb.hgt : hy; S.roofV = 0;
+    S.roofY = rb ? roofTop(rb) : hy; S.roofB = rb; S.roofH = rb ? roofTop(rb) : hy; S.roofV = 0;
   } else { S.roofY = 0; S.roofB = null; }
   hero.g.visible = !ED.fp;
   blip(220, 0.06, 0.18, 'square');
@@ -5249,8 +5462,8 @@ function syncHeroVis(){
   if(S.inCar || S.inHeli){ hero.g.visible = false; S.fpModel = true; return; }
   if(!ED.fp){ hero.g.visible = true; S.fpModel = false; return; }
   /* гистерезис ±0.1 м: при зуме через порог модель НЕ мигает («провалы» вида) */
-  if(hero.g.visible){ if(camState.zoom < 2.4) hero.g.visible = false; }
-  else if(camState.zoom >= 2.6) hero.g.visible = true;
+  if(hero.g.visible){ if(camState.zoom < 1.4) hero.g.visible = false; }
+  else if(camState.zoom >= 1.4) hero.g.visible = true;
   S.fpModel = !hero.g.visible;
 }
 function updateCamera(dt){
@@ -5430,6 +5643,17 @@ function update(dt){
   updateDrones(dt);
   updateBombs(dt);
   statsTick(dt);
+  /* доставка из телефона: курьер доехал */
+  if(S.delivery){
+    S.delivery.t -= dt;
+    if(S.delivery.t <= 0){
+      const dv = S.delivery; S.delivery = null;
+      S.health = Math.min(S.maxHealth, S.health + dv.hp);
+      showMsg('🛒 КУРЬЕР ПРИБЫЛ', dv.n + ' • +' + dv.hp + ' здоровья', 3.2);
+      blip(760, 0.1, 0.3, 'sine');
+      statAdd('deliveries', 1);
+    }
+  }
   /* ===== ГРАНИЦЫ ГОРОДОВ И СТРАН: новый регион — новое настроение ===== */
   if(!S.dead){
     const rg = regionAt(player.x, player.z);
@@ -5478,7 +5702,7 @@ function update(dt){
   }
   updateSky(dt);
   updateWeather(dt);
-  if(waterMesh) waterMesh.position.y = 0.14 + Math.sin(S.time * 1.3) * 0.05;
+  if(waterMesh) waterMesh.position.y = 0.22 + Math.sin(S.time * 1.3) * 0.05;
   if(waterBase){      // HQ: настоящая волна на поверхности океана
     const pa = waterMesh.geometry.attributes.position;
     for(let i = 0; i < pa.count; i++){
@@ -6382,7 +6606,8 @@ function netCount(){ return NET.on ? Object.keys(NET.remotes).length : 0; }
 const phoneEl = document.getElementById('phone');
 /* телефон или звонок на экране — мышь принадлежит интерфейсу, а не прицелу */
 function uiBusy(){
-  return phoneEl.style.display === 'block' ||
+  return shopUI.open ||
+         phoneEl.style.display === 'block' ||
          document.getElementById('call').style.display === 'block';
 }
 function phoneOpen(){
@@ -6392,6 +6617,7 @@ function phoneOpen(){
   if(!on){
     if(document.pointerLockElement){ phoneWasLocked = true; document.exitPointerLock(); }
     document.getElementById('phMoney').textContent = '$' + S.money;
+    buildDelivery();
     document.getElementById('phMission').textContent = M.def ? M.def.text : (M.freeMode ? 'СВОБОДНАЯ ЕЗДА' : '—');
     const ns = document.getElementById('phNetState');
     if(ns){
@@ -6451,6 +6677,35 @@ function phoneKeys(code){
     const idx = (m[1] === '0' ? 9 : (+m[1] - 1));       // 1-9 и 0 — мгновенный «клик»
     if(list[idx]){ phoneSel = idx; phoneSelDraw(list); list[idx].click(); }
   }
+}
+/* ===== ДОСТАВКА ПРОДУКТОВ ИЗ ТЕЛЕФОНА: курьер найдёт тебя где угодно ===== */
+const DELIV = [['БУРГЕР',16,30],['ПИЦЦА',22,40],['СУШИ',30,55],['ПРОДУКТЫ',45,70],['АПТЕЧКА',40,60]];
+function buildDelivery(){
+  if(S.delivStock === undefined) S.delivStock = 8;
+  if(S.time >= (S.delivRest || 0)){ S.delivRest = S.time + 30; S.delivStock = Math.min(12, S.delivStock + 1); }
+  document.getElementById('phDelivStock').textContent = S.delivStock;
+  const box = document.getElementById('phDelivList');
+  box.innerHTML = '';
+  for(const dv of DELIV){
+    const n = dv[0], price = dv[1], hp = dv[2];
+    const a = document.createElement('a');
+    const out = S.delivStock <= 0;
+    a.textContent = (out ? '⛔ СКЛАД ПУСТ • ' : '') + n + ' • +' + hp + ' здоровья — $' + price;
+    if(out){ a.style.opacity = 0.5; a.onclick = e => e.preventDefault(); }
+    else a.onclick = e => { e.preventDefault(); delivOrder(n, price, hp); };
+    box.appendChild(a);
+  }
+  document.getElementById('phDelivNow').textContent =
+    S.delivery ? 'курьер в пути: ' + Math.ceil(S.delivery.t) + ' c — ' + S.delivery.n : '';
+}
+function delivOrder(n, price, hp){
+  if(S.delivery){ showMsg('КУРЬЕР УЖЕ В ПУТИ', 'Подожди немного', 2.4); return; }
+  if(S.money < price){ showMsg('НЕ ХВАТАЕТ ДЕНЕГ', n + ' стоит $' + price, 2.4); return; }
+  S.money -= price; S.delivStock--;
+  S.delivery = {t:12, n, hp};
+  showMsg('ЗАКАЗ ПРИНЯТ', n + ' • курьер будет через12 c', 2.8);
+  blip(560, 0.07, 0.2, 'sine');
+  buildDelivery();
 }
 document.getElementById('phClose').addEventListener('click', phoneOpen);
 /* ===== НАБОР НОМЕРА: кнопка 📞 или Enter ===== */
@@ -6981,6 +7236,7 @@ window.addEventListener('keydown', e => {
     else if(e.code === 'Escape' || e.code === 'KeyX' || e.code === 'Backspace'){ e.preventDefault(); callDecline(); }
     return;                                  // во время звонка другие клавиши не работают
   }
+  if(shopUI.open){ shopKeys(e.code); return; }               // меню покупок: стрелки/Enter/Esc
   if(e.code === 'KeyP' || e.code === 'Escape'){ phoneOpen(); return; }
   if(phoneEl.style.display === 'block'){ phoneKeys(e.code); return; }  // телефон: кнопки с клавиатуры
   // ===== ДОМА И КОМПАНИИ: G — войти/выйти, R — действие =====
