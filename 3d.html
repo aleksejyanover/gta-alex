@@ -23,6 +23,14 @@
   .logo .name { font-size:clamp(34px,8vw,92px); letter-spacing:6px; color:#fff;
     text-shadow: 3px 3px 0 #000, 6px 6px 0 rgba(46,120,255,.8); }
   .logo .sub { margin-top:14px; font-size:clamp(11px,1.6vw,16px); letter-spacing:8px; color:#8f9099; }
+  .logo .company { margin-bottom:18px; font-size:clamp(11px,1.6vw,16px); letter-spacing:7px; color:#f5c542;
+    font-family:monospace; text-shadow:2px 2px 0 #000; }
+  .garland { display:none; width:min(640px,92%); height:13px; margin:0 auto 14px; border-radius:8px;
+    background:repeating-linear-gradient(90deg,#ff4d4d 0 14px,#ffd23f 14px 28px,#37c166 28px 42px,#5cd0ff 42px 56px);
+    box-shadow:0 0 16px rgba(255,220,80,.65); animation:gar 1.1s linear infinite alternate; }
+  @keyframes gar { from { filter:brightness(.7); } to { filter:brightness(1.4); } }
+  .nyd { display:none; text-align:center; margin-top:12px; font-family:monospace; font-size:14px;
+    letter-spacing:5px; color:#9dffb0; text-shadow:0 0 9px rgba(157,255,176,.7), 2px 2px 0 #000; }
   #loadbar { width:min(560px,80vw); height:22px; border:3px solid #000; background:#1a1a20; margin-top:42px;
     box-shadow:0 0 0 2px #45464f, 0 10px 30px rgba(0,0,0,.6); }
   #loadfill { height:100%; width:0%; background:linear-gradient(90deg,#5c9cff,#2e78ff); transition:width .18s linear; }
@@ -117,9 +125,12 @@
 
 <div id="load" class="overlay">
   <div class="logo">
+    <div class="garland nydBox"></div>
+    <div class="company">АЛЕКСТАР ПРЕДСТАВЛЯЕТ</div>
     <div class="gta">GTA</div>
     <div class="name">АЛЕКС 3D</div>
     <div class="sub">ALEX CITY • ТРИ ИЗМЕРЕНИЯ</div>
+    <div class="nyd nydBox">❄ С НОВЫМ ГОДОМ! ❄</div>
   </div>
   <div id="loadbar"><div id="loadfill"></div></div>
   <div id="loadtxt">СТРОИМ ГОРОД В 3D...</div>
@@ -127,9 +138,12 @@
 
 <div id="menu" class="overlay">
   <div class="logo">
+    <div class="garland nydBox"></div>
+    <div class="company">АЛЕКСТАР ПРЕДСТАВЛЯЕТ</div>
     <div class="gta">GTA</div>
     <div class="name">АЛЕКС 3D</div>
     <div class="sub">ОТКРЫТЫЙ ГОРОД • ВИД ОТ ТРЕТЬЕГО ЛИЦА • ДЕНЬ И НОЧЬ</div>
+    <div class="nyd nydBox">❄ С НОВЫМ ГОДОМ! ❄</div>
   </div>
   <button class="btn" id="start">ИГРАТЬ</button>
   <div class="modes">
@@ -273,6 +287,9 @@
 "use strict";
 
 window.__errs = [];
+/* ===== НОВЫЙ ГОД: снег в мире, гирлянды в меню и подарок — с 1 дек по 10 янв ===== */
+const WINTER = (() => { const d = new Date(); return d.getMonth() === 11 || (d.getMonth() === 0 && d.getDate() <= 10); })();
+if(WINTER) document.querySelectorAll('.nydBox').forEach(el => el.style.display = 'block');
 window.addEventListener('error', function(e){
   window.__errs.push((e.message || 'err') + ' @ line ' + e.lineno + ':' + e.colno);
 });
@@ -383,7 +400,7 @@ const ED = ({
   title:'GTA АЛЕКС 3', short:'GTA АЛЕКС 3', sub:'КЛАССИЧЕСКАЯ ТРОЙКА', tod:0.38, dayLen:240,
   skyDay:0x8ec9ee, skyNight:0x0a1024, skySet:0xff8a4a, palette:null, cars:72, peds:78, hud:'#5c9cff'
 });
-document.title = ED.title;
+document.title = ED.title + ' • Алекстар';
 document.querySelectorAll('.logo .name').forEach(el => {
   if(E === 'sa') el.textContent = 'САН АНДРЕАС';
   else if(E === 'special') el.textContent = 'СПЕЦИАЛ';
@@ -2169,7 +2186,7 @@ scene.add(flashLight);
 /* ============================== ПОГОДА И ПРАЗДНИК ============================== */
 let rainPts = null, rainPos = null;
 const RAIN_N = 1500;
-if(ED.rain){
+if(ED.rain && !WINTER){
   rainPos = new Float32Array(RAIN_N * 3);
   const rc = new Float32Array(RAIN_N * 3);
   for(let i = 0; i < RAIN_N; i++){
@@ -2183,6 +2200,21 @@ if(ED.rain){
     size:0.28, vertexColors:true, transparent:true, opacity:0.7, depthWrite:false}));
   rainPts.frustumCulled = false;
   scene.add(rainPts);
+}
+/* ===== СНЕГ ЗИМОЙ: мягкие хлопья кружатся и медленно падают ===== */
+let snowPts = null, snowPos = null;
+const SNOW_N = WINTER ? 620 : 0;
+if(SNOW_N){
+  snowPos = new Float32Array(SNOW_N * 3);
+  for(let i = 0; i < SNOW_N; i++){
+    snowPos[i*3] = rand(-70, 70); snowPos[i*3+1] = rand(0, 55); snowPos[i*3+2] = rand(-70, 70);
+  }
+  const sg = new THREE.BufferGeometry();
+  sg.setAttribute('position', new THREE.BufferAttribute(snowPos, 3));
+  snowPts = new THREE.Points(sg, new THREE.PointsMaterial({
+    color:0xffffff, size:0.5, transparent:true, opacity:0.92, depthWrite:false}));
+  snowPts.frustumCulled = false;
+  scene.add(snowPts);
 }
 let confettiPts = null, confPos = null, confCol = null;
 const CONF_N = 340;
@@ -2218,6 +2250,21 @@ function updateWeather(dt){
       }
     }
     rainPts.geometry.attributes.position.needsUpdate = true;
+  }
+  if(snowPts){
+    const cx = camera.position.x, cz = camera.position.z;
+    for(let i = 0; i < SNOW_N; i++){
+      snowPos[i*3+1] -= (2.6 + (i % 5) * 0.6) * dt;                 // падает медленно
+      snowPos[i*3] += Math.sin(S.time * 0.8 + i) * dt * 1.8;        // кружится на ветру
+      snowPos[i*3+2] += Math.cos(S.time * 0.6 + i) * dt * 1.5;
+      const dx = snowPos[i*3] - cx, dz = snowPos[i*3+2] - cz;
+      if(snowPos[i*3+1] < 0 || Math.abs(dx) > 75 || Math.abs(dz) > 75){
+        snowPos[i*3] = cx + rand(-70, 70);
+        snowPos[i*3+1] = rand(30, 55);
+        snowPos[i*3+2] = cz + rand(-70, 70);
+      }
+    }
+    snowPts.geometry.attributes.position.needsUpdate = true;
   }
   if(confettiPts){
     for(let i = 0; i < CONF_N; i++){
@@ -6495,6 +6542,8 @@ function drawHUD(){
     c.fillStyle = '#f5c542'; c.fillText('ПАУЗА', W/2, H/2);
     c.font = 'bold 18px monospace'; c.fillStyle = '#fff';
     c.fillText('ESC — продолжить', W/2, H/2 + 46);
+    c.font = '13px monospace'; c.fillStyle = '#8f9099';
+    c.fillText('АЛЕКСТАР', W/2, H/2 + 76);
     c.textAlign = 'left';
   }
 }
@@ -7441,6 +7490,13 @@ document.getElementById('start').addEventListener('click', () => {
   else if(ED.deal) sub = 'Полиция строгая • сделки тайные • ночью угон тихий';
   showMsg(ED.beta ? 'BETA-ВЕРСИЯ • МОЖЕТ ГЛЮЧИТЬ' : 'ДОБРО ПОЖАЛОВАТЬ: ' + ED.short,
     sub + (OPT.missions ? '' : ' • СВОБОДНАЯ ЕЗДА') + (OPT.net ? ' • СЕТЬ ВКЛ' : ''), 4);
+  if(WINTER){                                  // 🎄 новогодний подарок — показывается последним
+    S.money += 2000;
+    setTimeout(() => {
+      showMsg('🎄 НОВОГОДНИЙ ПОДАРОК', '+$2000 на счёт • С НОВЫМ ГОДОМ, АЛЕКС!', 4.5);
+      blip(880, 0.1, 0.3, 'square');
+    }, 1200);
+  }
 });
 
 /* ============================== ЦИКЛ ============================== */

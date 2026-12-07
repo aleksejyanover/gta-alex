@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>GTA Алекс — Все версии</title>
+<title>GTA Алекс — Все версии • Алекстар</title>
 <style>
   * { margin:0; padding:0; box-sizing:border-box; }
   html,body { min-height:100%; background:#07070a; font-family:"Arial Black", Impact, sans-serif;
@@ -168,16 +168,30 @@
   .licThumb { height:76px; display:flex; align-items:center; justify-content:center;
     background:linear-gradient(135deg,#1d3324,#0c1410 60%,#070a08); font-size:15px; letter-spacing:4px;
     color:#9dffb0; font-family:"Arial Black",Impact,sans-serif; }
+  /* ===== новогодний декор лаунчера ===== */
+  .garland { display:none; width:min(680px,94%); height:14px; margin:0 auto 16px; border-radius:8px;
+    background:repeating-linear-gradient(90deg,#ff4d4d 0 15px,#ffd23f 15px 30px,#37c166 30px 45px,#5cd0ff 45px 60px);
+    box-shadow:0 0 18px rgba(255,220,80,.7); animation:gar 1.1s linear infinite alternate; }
+  @keyframes gar { from { filter:brightness(.7); } to { filter:brightness(1.45); } }
+  .nyd { display:none; text-align:center; margin-top:14px; font-family:monospace; font-size:14px;
+    letter-spacing:4px; color:#9dffb0; text-shadow:0 0 9px rgba(157,255,176,.7), 2px 2px 0 #000; }
+  .snow { position:fixed; inset:0; pointer-events:none; z-index:200; overflow:hidden; }
+  .flake { position:absolute; top:-5vh; color:#fff; text-shadow:0 0 6px rgba(255,255,255,.95);
+    animation:nydFall linear infinite; user-select:none; line-height:1; }
+  @keyframes nydFall { to { transform:translateY(115vh) translateX(7vw); } }
 </style>
 </head>
 <body>
 <div class="wrap">
   <header>
     <div class="logo">
+      <div class="garland nydBox"></div>
       <div class="gta">GTA</div>
       <div class="name">АЛЕКС</div>
     </div>
     <div class="tagline">ALEX CITY • ВСЕ ВЕРСИИ ИГРЫ</div>
+    <div class="tagline" style="margin-top:5px;color:#f5c542">⚔ КОМПАНИЯ АЛЕКСТАР ПРЕДСТАВЛЯЕТ</div>
+    <div class="nyd nydBox" id="nydCount">❄ С НОВЫМ ГОДОМ! ❄</div>
     <div class="agebox" id="agebox">
       <div class="agebirth" id="birthLine">—</div>
       <div class="ageval" id="ageLine">—</div>
@@ -260,7 +274,8 @@
 
   <footer>
     ИГРА РОДИЛАСЬ 4 ОКТЯБРЯ 2026 • ВОЗРАСТ СЧИТАЕТСЯ АВТОМАТИЧЕСКИ, КАЖДЫЙ ГОД САМ<br>
-    «СПЕЦИАЛ» ВЫХОДИТ ТОЛЬКО 4 ОКТЯБРЯ, НАЧИНАЯ С 2027 ГОДА • КЛАССИКА (1–2) — ВИД СВЕРХУ, ВЕРСИИ 3–6 И SA — ОТ ПЕРВОГО ЛИЦА • КЛАВИШИ O И I — ОТДАЛИТЬ/ПРИБЛИЗИТЬ КАМЕРУ
+    «СПЕЦИАЛ» ВЫХОДИТ ТОЛЬКО 4 ОКТЯБРЯ, НАЧИНАЯ С 2027 ГОДА • КЛАССИКА (1–2) — ВИД СВЕРХУ, ВЕРСИИ 3–6 И SA — ОТ ПЕРВОГО ЛИЦА • КЛАВИШИ O И I — ОТДАЛИТЬ/ПРИБЛИЗИТЬ КАМЕРУ<br>
+    СОЗДАНО КОМПАНИЕЙ <b style="color:#f5c542">АЛЕКСТАР</b> • РАЗРАБОТЧИК И ИЗДАТЕЛЬ ВСЕХ ВЕРСИЙ GTA АЛЕКС
   </footer>
 </div>
 
@@ -273,6 +288,26 @@ const pad = n => (n < 10 ? '0' : '') + n;
 /* цены (демо-рубли на демо-карте): базовая лицензия + иерархия версий */
 const LIC_PRICE = 100;      // базовая лицензия приложения
 const START_BAL = 1000;     // стартовый бонус новичку на демо-счёт
+
+/* ===== НОВЫЙ ГОД: снежинки, гирлянда и отсчёт до 1 января ===== */
+const WINTER = (() => { const d = new Date(); return d.getMonth() === 11 || (d.getMonth() === 0 && d.getDate() <= 10); })();
+if(WINTER){
+  document.querySelectorAll('.nydBox').forEach(el => el.style.display = 'block');
+  const snowBox = document.createElement('div');
+  snowBox.className = 'snow';
+  for(let i = 0; i < 36; i++){
+    const f = document.createElement('div');
+    f.className = 'flake';
+    f.textContent = '❄';
+    f.style.left = (Math.random() * 100) + 'vw';
+    f.style.animationDuration = (7 + Math.random() * 9) + 's';
+    f.style.animationDelay = (-Math.random() * 14) + 's';
+    f.style.opacity = 0.45 + Math.random() * 0.55;
+    f.style.fontSize = (9 + Math.random() * 9) + 'px';
+    snowBox.appendChild(f);
+  }
+  document.body.appendChild(snowBox);
+}
 
 /* ===== ДЕНЬ РОЖДЕНИЯ ИГРЫ И ЕЁ ВОЗРАСТ (считаются сами, каждый год) ===== */
 const GAME_CREATED = new Date(2026, 9, 4, 0, 0, 0);   // игра родилась 4 октября 2026
@@ -352,6 +387,23 @@ function tickAge(){
     el.textContent = '🔒 «СПЕЦИАЛ» ОТКРОЕТСЯ ' + pad(b.getDate()) + '.' + pad(b.getMonth()+1) + '.' +
       b.getFullYear() + ' • ЧЕРЕЗ ' + days + ' ' + plural(days, 'день', 'дня', 'дней') +
       ' ' + pad(dh) + ' ч ' + pad(dm) + ' мин';
+  }
+  /* новогодний отсчёт под логотипом */
+  if(WINTER){
+    const nyc = document.getElementById('nydCount');
+    if(nyc){
+      const now2 = new Date();
+      if(now2.getMonth() === 0){
+        nyc.textContent = '🎄 КАНИКУЛЫ • С НОВЫМ ГОДОМ! СНЕГ ДО 10 ЯНВАРЯ';
+      } else {
+        const t = new Date(now2.getFullYear() + 1, 0, 1);
+        const ms = Math.max(0, t - now2);
+        const nd = Math.floor(ms / 86400000), nh = Math.floor(ms / 3600000) % 24,
+              nmi = Math.floor(ms / 60000) % 60, ns = Math.floor(ms / 1000) % 60;
+        nyc.textContent = '⏳ ДО НОВОГОГОДА: ' + nd + ' ' + plural(nd, 'день', 'дня', 'дней') +
+          ' ' + pad(nh) + ':' + pad(nmi) + ':' + pad(ns);
+      }
+    }
   }
 }
 tickAge();
