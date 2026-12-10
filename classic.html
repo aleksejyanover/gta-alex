@@ -10,6 +10,8 @@
   canvas { display:block; cursor:crosshair; }
   .overlay { position:fixed; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center;
     background:radial-gradient(circle at 50% 35%, #2b2b33 0%, #101014 60%, #050506 100%); z-index:10; }
+  .overlay > :not(.art) { position:relative; z-index:1; }
+  .overlay .art { position:absolute; inset:0; width:100%; height:100%; z-index:0; }
   .logo { text-align:center; line-height:.92; user-select:none; }
   .logo .gta { font-size:clamp(56px,12vw,140px); letter-spacing:-4px; color:#f5c542;
     text-shadow: 4px 4px 0 #000, 8px 8px 0 rgba(0,0,0,.5), -2px -2px 0 #000; font-style:italic; }
@@ -86,6 +88,7 @@
 <canvas id="cv"></canvas>
 
 <div id="load" class="overlay">
+  <canvas class="art" id="loadart"></canvas>
   <div class="logo">
     <div class="garland nydBox"></div>
     <div class="company">АЛЕКСТАР ПРЕДСТАВЛЯЕТ</div>
@@ -99,6 +102,7 @@
 </div>
 
 <div id="menu" class="overlay">
+  <canvas class="art" id="menuart"></canvas>
   <div class="logo">
     <div class="garland nydBox"></div>
     <div class="company">АЛЕКСТАР ПРЕДСТАВЛЯЕТ</div>
@@ -174,6 +178,68 @@ if(WINTER){
   }
   document.body.appendChild(snowBox);
 }
+
+/* ===== арт-фон меню и загрузки: закатный город с прожекторами, как в GTA ===== */
+function drawMenuArt(id){
+  const cv = document.getElementById(id);
+  if(!cv) return;
+  const w = cv.width = cv.clientWidth || window.innerWidth;
+  const h = cv.height = cv.clientHeight || window.innerHeight;
+  if(!w || !h) return;
+  const g = cv.getContext('2d');
+  const sky = g.createLinearGradient(0, 0, 0, h);
+  sky.addColorStop(0, '#0a0e22'); sky.addColorStop(0.5, '#2a1d47');
+  sky.addColorStop(0.78, '#7b3a55'); sky.addColorStop(1, '#1a1420');
+  g.fillStyle = sky; g.fillRect(0, 0, w, h);
+  for(let i = 0; i < 140; i++){                            // звёзды
+    g.fillStyle = 'rgba(255,255,255,' + (0.15 + Math.random() * 0.6) + ')';
+    g.fillRect(Math.random() * w, Math.random() * h * 0.5, Math.random() < 0.2 ? 2 : 1, 1);
+  }
+  const mx = w * 0.76, my = h * 0.22, mr = Math.min(w, h) * 0.055;   // луна
+  const mg = g.createRadialGradient(mx, my, mr * 0.4, mx, my, mr * 3);
+  mg.addColorStop(0, 'rgba(255,240,200,0.45)'); mg.addColorStop(1, 'rgba(255,240,200,0)');
+  g.fillStyle = mg; g.beginPath(); g.arc(mx, my, mr * 3, 0, Math.PI * 2); g.fill();
+  g.fillStyle = '#f6e9c0'; g.beginPath(); g.arc(mx, my, mr, 0, Math.PI * 2); g.fill();
+  for(const beam of [[w * 0.3, -0.30], [w * 0.66, 0.26]]){          // прожекторы
+    g.save(); g.translate(beam[0], h * 0.72); g.rotate(beam[1]);
+    const bg = g.createLinearGradient(0, 0, 0, -h * 0.8);
+    bg.addColorStop(0, 'rgba(160,190,255,0.20)'); bg.addColorStop(1, 'rgba(160,190,255,0)');
+    g.fillStyle = bg;
+    g.beginPath(); g.moveTo(-14, 0); g.lineTo(-90, -h * 0.8); g.lineTo(90, -h * 0.8); g.lineTo(14, 0);
+    g.closePath(); g.fill(); g.restore();
+  }
+  let x = 0;                                                // дальний силуэт города
+  g.fillStyle = '#171426';
+  while(x < w){
+    const bw = 30 + Math.random() * 70, bh = h * 0.10 + Math.random() * h * 0.16;
+    g.fillRect(x, h * 0.74 - bh, bw, bh + h * 0.3);
+    x += bw + Math.random() * 14;
+  }
+  x = 0;                                                    // ближний силуэт с окнами
+  while(x < w){
+    const bw = 44 + Math.random() * 90, bh = h * 0.16 + Math.random() * h * 0.26;
+    const by = h * 0.86 - bh;
+    g.fillStyle = '#0c0a14'; g.fillRect(x, by, bw, bh + h * 0.2);
+    for(let wy = by + 8; wy < h * 0.94; wy += 14){
+      for(let wx = x + 6; wx < x + bw - 8; wx += 12){
+        if(Math.random() < 0.30){
+          g.fillStyle = Math.random() < 0.8 ? 'rgba(255,214,120,0.85)' : 'rgba(140,210,255,0.8)';
+          g.fillRect(wx, wy, 5, 7);
+        }
+      }
+    }
+    x += bw + 6 + Math.random() * 20;
+  }
+  const fg = g.createLinearGradient(0, h * 0.8, 0, h);    // низ затемнён под кнопки
+  fg.addColorStop(0, 'rgba(10,8,16,0)'); fg.addColorStop(1, 'rgba(6,5,10,0.96)');
+  g.fillStyle = fg; g.fillRect(0, h * 0.8, w, h * 0.2);
+  const vg = g.createRadialGradient(w / 2, h * 0.4, Math.min(w, h) * 0.2, w / 2, h * 0.5, Math.max(w, h) * 0.75);
+  vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,0.55)');
+  g.fillStyle = vg; g.fillRect(0, 0, w, h);
+}
+drawMenuArt('loadart');
+drawMenuArt('menuart');
+window.addEventListener('resize', function(){ drawMenuArt('loadart'); drawMenuArt('menuart'); });
 
 /* ============================== БАЗА ============================== */
 const cvs = document.getElementById('cv');
@@ -2599,6 +2665,7 @@ function drawSpeech(){
     ctx.textAlign = 'left';
   }
 }
+let cashFx = [], lastMoney = null;              // всплывающие ±$ как в GTA
 function drawHUD(){
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
   ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
@@ -2634,6 +2701,31 @@ function drawHUD(){
   ctx.strokeText(money, W - 20, 52);
   ctx.fillStyle = '#8ef0a0';
   ctx.fillText(money, W - 20, 52);
+  // всплывающие изменения средств — как в GTA
+  if(lastMoney === null) lastMoney = S.money;
+  else if(S.money !== lastMoney){
+    cashFx.push({v: S.money - lastMoney, t0: performance.now()});
+    lastMoney = S.money;
+    if(cashFx.length > 6) cashFx.shift();
+  }
+  {
+    const nowMs = performance.now();
+    cashFx = cashFx.filter(f => nowMs - f.t0 < 1600);
+    const mw = ctx.measureText(money).width;
+    ctx.font = 'bold 17px "Arial Black", sans-serif';
+    ctx.textAlign = 'right';
+    for(const f of cashFx){
+      const age = (nowMs - f.t0) / 1000;
+      ctx.globalAlpha = Math.max(0, 1 - age / 1.6);
+      ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(0,0,0,0.9)';
+      const txt = (f.v > 0 ? '+$' : '-$') + Math.abs(f.v);
+      const tx = W - 26 - mw - 12, ty = 50 - age * 14;
+      ctx.strokeText(txt, tx, ty);
+      ctx.fillStyle = f.v > 0 ? '#8ef0a0' : '#ff6b5a';
+      ctx.fillText(txt, tx, ty);
+    }
+    ctx.globalAlpha = 1;
+  }
   /* титул власти */
   if(S.president || S.mayor){
     const tTxt = S.president ? (S.mayor ? '🌍 ПРЕЗИДЕНТ МИРА • 🏙 МЭР ГОРОДА' : '🌍 ПРЕЗИДЕНТ МИРА')
@@ -2690,6 +2782,17 @@ function drawHUD(){
     ctx.strokeText(info, W - 20, 108);
     ctx.fillStyle = ntank ? '#ff6b5a' : (nheli || ndrone ? '#7fe6ff' : '#cfe0ff');
     ctx.fillText(info, W - 20, 108);
+  }
+  // оружие и патроны — правый верх, как в GTA
+  {
+    const wTop = WP();
+    const at = wTop.melee ? '∞' : (S.infAmmo ? '∞' : String(S.arms[wTop.ammo] || 0));
+    const line2 = wTop.name + '   ' + at;
+    ctx.textAlign = 'right'; ctx.font = 'bold 16px "Arial Black", sans-serif';
+    ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+    ctx.strokeText(line2, W - 20, 150);
+    ctx.fillStyle = '#e6e6ea';
+    ctx.fillText(line2, W - 20, 150);
   }
   ctx.textAlign = 'left';
 
@@ -2854,60 +2957,135 @@ function wrapText(text, x, y, maxW, lh){
   }
   if(line) ctx.fillText(line, x, yy);
 }
-function drawMinimap(){
-  const size = 176, x0 = 18, y0 = H - size - 66;
+let radarCv = null;
+function buildRadarCv(){
+  const PR = 0.25, N = Math.round(WORLD * PR);
+  const cv = document.createElement('canvas'); cv.width = N; cv.height = N;
+  const g = cv.getContext('2d');
+  g.fillStyle = '#2c2c31'; g.fillRect(0, 0, N, N);
+  for(const b of blockRects){ g.fillStyle = '#55555c'; g.fillRect(b.x*PR, b.y*PR, b.w*PR, b.h*PR); }
+  for(const p of parks){ g.fillStyle = '#3f6b3c'; g.fillRect(p.x*PR, p.y*PR, p.w*PR, p.h*PR); }
+  g.lineCap = 'round';
+  g.strokeStyle = '#83838c'; g.lineWidth = Math.max(3, ROAD * PR * 0.62);
+  g.beginPath();
+  for(let i = 0; i <= GRID; i++){
+    const v = i * CELL;
+    g.moveTo(v*PR, 0); g.lineTo(v*PR, N);
+    g.moveTo(0, v*PR); g.lineTo(N, v*PR);
+  }
+  g.stroke();
+  g.strokeStyle = 'rgba(255,230,140,0.5)'; g.lineWidth = Math.max(1, ROAD * PR * 0.07);
+  g.setLineDash([10, 12]); g.stroke(); g.setLineDash([]);
+  g.strokeStyle = 'rgba(0,0,0,0.65)'; g.lineWidth = 6; g.strokeRect(0, 0, N, N);
+  radarCv = cv;
+}
+function radarGeom(){
+  const R = clamp(Math.round(H * 0.13), 64, 92);
+  return {R:R, cx:20 + R, cy:H - 20 - R};
+}
+function drawMinimap(){       // ===== ГТА-РАДАР: круг, следит за игроком, вращается =====
+  const bl0 = ctx.textBaseline;
+  if(!radarCv) buildRadarCv();
+  const g0 = radarGeom(), R = g0.R, cx = g0.cx, cy = g0.cy;
+  const k = (2 * R) / 2300;                              // мир классики в 10 раз крупнее
   ctx.save();
-  ctx.fillStyle = 'rgba(0,0,0,0.6)';
-  rr(x0 - 5, y0 - 5, size + 10, size + 10, 8); ctx.fill();
-  ctx.strokeStyle = '#4a4b55'; ctx.lineWidth = 2; ctx.stroke();
-  ctx.beginPath(); ctx.rect(x0, y0, size, size); ctx.clip();
-  const k = size / WORLD;
-  // кварталы
-  ctx.fillStyle = '#4d4d55';
-  for(const b of blockRects) ctx.fillRect(x0 + b.x*k, y0 + b.y*k, b.w*k, b.h*k);
-  ctx.fillStyle = '#3f6b3c';
-  for(const p of parks) ctx.fillRect(x0 + p.x*k, y0 + p.y*k, p.w*k, p.h*k);
-  // метка
+  ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI*2); ctx.clip();
+  ctx.fillStyle = '#0d0d11'; ctx.fillRect(cx - R, cy - R, 2*R, 2*R);
+  ctx.translate(cx, cy);
+  ctx.rotate(-Math.PI/2 - player.angle);                 // вперёд игрока — вверх
+  ctx.scale(k, k);
+  ctx.translate(-player.x, -player.y);
+  ctx.drawImage(radarCv, 0, 0, radarCv.width, radarCv.height, 0, 0, WORLD, WORLD);
+  // конус обзора (как в GTA V)
+  const cone = ctx.createRadialGradient(0, 0, 6, 0, 0, R);
+  cone.addColorStop(0, 'rgba(255,255,255,0.32)');
+  cone.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.fillStyle = cone;
+  ctx.beginPath(); ctx.moveTo(0, 0);
+  ctx.arc(0, 0, R, -Math.PI/2 - 0.3, -Math.PI/2 + 0.3);
+  ctx.closePath(); ctx.fill();
+  ctx.restore();
+
+  // проекция мира → экран радара
+  const proj = function(wx, wy){
+    const dx = wx - player.x, dy = wy - player.y;
+    const ca = Math.cos(player.angle), sa = Math.sin(player.angle);
+    return {x: cx + (dy*ca - dx*sa)*k, y: cy + (-dx*ca - dy*sa)*k};
+  };
+  const blip = function(wx, wy, col, shape, pulse){
+    const p = proj(wx, wy);
+    const dx = p.x - cx, dy = p.y - cy, d = Math.hypot(dx, dy) || 1;
+    const out = d > R - 9;
+    ctx.save();
+    ctx.translate(out ? cx + dx*(R - 9)/d : p.x, out ? cy + dy*(R - 9)/d : p.y);
+    ctx.fillStyle = col; ctx.strokeStyle = 'rgba(0,0,0,0.85)'; ctx.lineWidth = 1;
+    if(out){                                             // за краем — стрелка у кромки
+      ctx.rotate(Math.atan2(dy, dx));
+      ctx.beginPath(); ctx.moveTo(6, 0); ctx.lineTo(-4.5, -4.5); ctx.lineTo(-4.5, 4.5); ctx.closePath();
+      ctx.fill(); ctx.stroke();
+    } else {
+      const s = pulse ? (3.4 + Math.sin(S.time*5)*1.1) : 3.4;
+      if(shape === 'sq'){ ctx.fillRect(-s, -s, s*2, s*2); ctx.strokeRect(-s, -s, s*2, s*2); }
+      else { ctx.beginPath(); ctx.arc(0, 0, s, 0, Math.PI*2); ctx.fill(); ctx.stroke(); }
+    }
+    ctx.restore();
+  };
+  // цель миссии (жёлтая, пульсирует)
   let t = null;
   if(M.phase === 'run' && M.def){
     if(M.def.type === 'deliver') t = M.target;
     else if(M.def.type === 'collect'){
-      const m = pickups.filter(p => p.type === 'mission');
-      if(m.length){ t = m[0]; }
+      const mp = pickups.filter(p => p.type === 'mission');
+      if(mp.length) t = mp[0];
     }
   }
-  if(t){
-    ctx.fillStyle = '#f5c542';
-    ctx.beginPath(); ctx.arc(x0 + t.x*k, y0 + t.y*k, 5 + Math.sin(S.time*5)*1.5, 0, Math.PI*2); ctx.fill();
-  }
-  // копы
-  ctx.fillStyle = '#5b8dff';
-  for(const c of cars) if(c.type === 'police' && !c.dead) ctx.fillRect(x0 + c.x*k - 2, y0 + c.y*k - 2, 4, 4);
-  ctx.fillStyle = '#a8c4ff';
-  for(const q of peds) if(q.cop && !q.dead) ctx.fillRect(x0 + q.x*k - 1.5, y0 + q.y*k - 1.5, 3, 3);
-  ctx.fillStyle = '#ff9b2a';
-  for(const d of drones) if(!d.dead) ctx.fillRect(x0 + d.x*k - 2, y0 + d.y*k - 2, 4, 4);
+  if(t) blip(t.x, t.y, '#ffd23f', 'dot', true);
   // дома и компании
-  for(const p of PLACES){
-    ctx.fillStyle = p.kind === 'home' ? '#4bd86a' : (p.kind === 'company' ? '#ffd23f' : '#8fd0ff');
-    ctx.fillRect(x0 + p.x*k - 2.5, y0 + p.y*k - 2.5, 5, 5);
-  }
-  // 5★ танки и 4★ вертолёты
-  ctx.fillStyle = '#4a5a33';
-  for(const c of cars) if(c.type === 'tank' && !c.dead) ctx.fillRect(x0 + c.x*k - 3.4, y0 + c.y*k - 3.4, 7, 7);
-  ctx.fillStyle = '#7fe6ff';
-  for(const h of helis) if(!h.dead){
-    ctx.save(); ctx.translate(x0 + h.x*k, y0 + h.y*k); ctx.rotate(Math.PI/4);
-    ctx.fillRect(-3, -3, 6, 6); ctx.restore();
-  }
-  // игрок
-  ctx.fillStyle = '#fff';
-  ctx.beginPath(); ctx.arc(x0 + player.x*k, y0 + player.y*k, 4, 0, Math.PI*2); ctx.fill();
-  ctx.strokeStyle = '#000'; ctx.lineWidth = 1.5; ctx.stroke();
+  for(const p of PLACES)
+    blip(p.x, p.y, p.kind === 'home' ? '#4bd86a' : (p.kind === 'company' ? '#ffd23f' : '#8fd0ff'), 'sq');
+  // полиция (как в GTA)
+  for(const c of cars) if(c.type === 'police' && !c.dead) blip(c.x, c.y, '#5b8dff', 'dot');
+  for(const q of peds) if(q.cop && !q.dead) blip(q.x, q.y, '#a8c4ff', 'dot');
+  for(const d of drones) if(!d.dead) blip(d.x, d.y, '#ff9b2a', 'dot');
+  for(const c of cars) if(c.type === 'tank' && !c.dead) blip(c.x, c.y, '#4a5a33', 'sq');
+  for(const h of helis) if(!h.dead) blip(h.x, h.y, '#7fe6ff', 'dot');
+  // стрелка игрока — в центре, всегда смотрит вверх
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.fillStyle = '#fff'; ctx.strokeStyle = 'rgba(0,0,0,0.9)'; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.moveTo(0, -8); ctx.lineTo(-5.5, 5.5); ctx.lineTo(0, 2.5); ctx.lineTo(5.5, 5.5);
+  ctx.closePath(); ctx.fill(); ctx.stroke();
   ctx.restore();
-  ctx.fillStyle = '#c9cad2'; ctx.font = 'bold 10px monospace'; ctx.textAlign = 'left';
-  ctx.fillText('ALEX CITY • ' + (ED.tag || '3D'), x0 + 4, y0 - 9);
+  // север
+  ctx.font = 'bold 11px monospace'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+  const nx = cx - Math.cos(player.angle)*(R - 8), ny = cy + Math.sin(player.angle)*(R - 8);
+  ctx.strokeText('С', nx, ny);
+  ctx.fillStyle = '#fff'; ctx.fillText('С', nx, ny);
+  ctx.textBaseline = 'alphabetic';
+  // дуга здоровья вокруг радара (нижняя половина, как в GTA V)
+  ctx.lineWidth = 5; ctx.strokeStyle = 'rgba(0,0,0,0.6)';
+  ctx.beginPath(); ctx.arc(cx, cy, R + 3, Math.PI*0.75, Math.PI*0.25, true); ctx.stroke();
+  const hpF = clamp(S.health / S.maxHealth, 0, 1);
+  ctx.strokeStyle = S.health > 35 ? '#4bd86a' : '#e0453a';
+  ctx.beginPath();
+  ctx.arc(cx, cy, R + 3, Math.PI*0.75, Math.PI*0.75 - hpF*Math.PI*0.5, true);
+  ctx.stroke();
+  // рамка
+  ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+  ctx.beginPath(); ctx.arc(cx, cy, R + 0.5, 0, Math.PI*2); ctx.stroke();
+  ctx.lineWidth = 1.5; ctx.strokeStyle = '#b9bac4';
+  ctx.beginPath(); ctx.arc(cx, cy, R - 1, 0, Math.PI*2); ctx.stroke();
+  // подпись над радаром
+  ctx.textAlign = 'left'; ctx.font = 'bold 10px monospace';
+  ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+  const lab = 'ALEX CITY • ' + (ED.tag || 'КЛАССИКА');
+  ctx.fillStyle = '#c9cad2';
+  ctx.strokeText(lab, cx - R, cy - R - 8);
+  ctx.fillText(lab, cx - R, cy - R - 8);
+  ctx.textBaseline = bl0;
 }
+
 function drawBigMap(){
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
   ctx.fillStyle = 'rgba(5,5,8,0.9)'; ctx.fillRect(0, 0, W, H);
@@ -2962,17 +3140,53 @@ function drawBigMap(){
 }
 function drawPause(){
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
-  ctx.fillStyle = 'rgba(0,0,0,0.65)'; ctx.fillRect(0, 0, W, H);
-  ctx.textAlign = 'center';
-  ctx.font = 'bold 64px "Arial Black", sans-serif';
-  ctx.lineWidth = 8; ctx.strokeStyle = '#000';
-  ctx.strokeText('ПАУЗА', W/2, H/2);
-  ctx.fillStyle = '#f5c542'; ctx.fillText('ПАУЗА', W/2, H/2);
-  ctx.font = 'bold 18px monospace'; ctx.fillStyle = '#fff';
-  ctx.fillText('ESC — продолжить', W/2, H/2 + 46);
-  ctx.font = '13px monospace'; ctx.fillStyle = '#8f9099';
-  ctx.fillText('АЛЕКСТАР', W/2, H/2 + 76);
+  ctx.fillStyle = 'rgba(0,0,0,0.72)'; ctx.fillRect(0, 0, W, H);
+  const callEl = document.getElementById('call');
+  const panelOpen = phoneEl.style.display === 'block' || (callEl && callEl.style.display === 'block');
+  if(!panelOpen){                                    // ГТА-меню паузы слева
+    const items = ['ПРОДОЛЖИТЬ', 'НАЧАТЬ ЗАНОВО', 'В ЛАУНЧЕР'];
+    const mx = 70, my = H / 2 - 40;
+    ctx.textAlign = 'left';
+    ctx.font = 'bold 14px monospace';
+    ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(0,0,0,0.9)';
+    ctx.strokeText('GTA АЛЕКС • ПАУЗА', mx, my - 66);
+    ctx.fillStyle = '#f5c542';
+    ctx.fillText('GTA АЛЕКС • ПАУЗА', mx, my - 66);
+    for(let i = 0; i < items.length; i++){
+      const sel = i === pauseSel;
+      const y = my + i * 46;
+      if(sel){
+        ctx.fillStyle = 'rgba(245,197,66,0.92)';
+        rr(mx - 16, y - 26, 340, 36, 6); ctx.fill();
+      }
+      ctx.font = sel ? 'bold 21px "Arial Black", sans-serif' : 'bold 18px "Arial Black", sans-serif';
+      if(sel){
+        ctx.fillStyle = '#14141a';
+      } else {
+        ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(0,0,0,0.9)';
+        ctx.strokeText(items[i], mx, y);
+        ctx.fillStyle = '#e6e6ea';
+      }
+      ctx.fillText(items[i], mx, y);
+    }
+    const hintT = '↑↓ / W-S — ВЫБОР • ENTER — ОК • ESC — ПРОДОЛЖИТЬ';
+    ctx.font = 'bold 12px monospace';
+    ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,0.9)';
+    ctx.strokeText(hintT, mx, my + 3 * 46 + 6);
+    ctx.fillStyle = '#9a9ba3';
+    ctx.fillText(hintT, mx, my + 3 * 46 + 6);
+  }
   ctx.textAlign = 'left';
+}
+let pauseSel = 0;
+function pauseKeys(code){
+  if(code === 'ArrowUp' || code === 'KeyW'){ pauseSel = (pauseSel + 2) % 3; return; }
+  if(code === 'ArrowDown' || code === 'KeyS'){ pauseSel = (pauseSel + 1) % 3; return; }
+  if(code === 'Enter' || code === 'Space'){
+    if(pauseSel === 0) S.paused = false;
+    else if(pauseSel === 1) location.reload();
+    else location.href = 'index.html';
+  }
 }
 
 function drawInterior(){                            // вид сверху: комната вместо города
@@ -3415,6 +3629,13 @@ window.addEventListener('keydown', e => {
   // ===== ТЕЛЕФОН =====
   if(e.code === 'KeyP'){ phoneOpen(); return; }
   if(phoneEl.style.display === 'block'){ if(e.code === 'Escape') phoneOpen(); else phoneKeys(e.code); return; }
+  if(e.code === 'Escape'){                                    // ESC — ГТА-меню паузы
+    const callEl = document.getElementById('call');
+    if(callEl && callEl.style.display === 'block') return;     // во время звонка ESC не трогает паузу
+    if(S.paused){ S.paused = false; return; }
+    S.paused = true; pauseSel = 0; return;
+  }
+  if(S.paused){ pauseKeys(e.code); return; }                   // пауза блокирует игровые клавиши
   if(/^Digit[1-8]$/.test(e.code)){ switchWeapon(parseInt(e.code.slice(5), 10) - 1); return; }
   if(e.code === 'KeyQ'){ cycleWeapon(-1); return; }
   if(e.code === 'KeyE'){ cycleWeapon(1); return; }
@@ -3434,7 +3655,6 @@ window.addEventListener('keydown', e => {
   // ===== ЗУМ КАМЕРЫ: O — дальше, I — ближе (также колесо мыши) =====
   if(e.code === 'KeyO'){ camZoom2D(-1); return; }
   if(e.code === 'KeyI'){ camZoom2D(+1); return; }
-  if(e.code === 'Escape'){ S.paused = !S.paused; }
   if(e.code === 'KeyN'){ S.muted = !S.muted; if(master) master.gain.value = S.muted ? 0 : 0.5; }
 });
 window.addEventListener('keyup', e => { keys[e.code] = false; });

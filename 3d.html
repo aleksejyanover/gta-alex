@@ -17,6 +17,8 @@
     transition:opacity .28s ease; }
   .overlay { position:fixed; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center;
     background:radial-gradient(circle at 50% 35%, #26262f 0%, #0d0d12 60%, #040406 100%); z-index:10; }
+  .overlay > :not(.art) { position:relative; z-index:1; }
+  .overlay .art { position:absolute; inset:0; width:100%; height:100%; z-index:0; }
   .logo { text-align:center; line-height:.92; user-select:none; }
   .logo .gta { font-size:clamp(56px,12vw,140px); letter-spacing:-4px; color:#f5c542;
     text-shadow: 4px 4px 0 #000, 8px 8px 0 rgba(0,0,0,.5), -2px -2px 0 #000; font-style:italic; }
@@ -124,6 +126,7 @@
 <div id="fade"></div>
 
 <div id="load" class="overlay">
+  <canvas class="art" id="loadart"></canvas>
   <div class="logo">
     <div class="garland nydBox"></div>
     <div class="company">АЛЕКСТАР ПРЕДСТАВЛЯЕТ</div>
@@ -137,6 +140,7 @@
 </div>
 
 <div id="menu" class="overlay">
+  <canvas class="art" id="menuart"></canvas>
   <div class="logo">
     <div class="garland nydBox"></div>
     <div class="company">АЛЕКСТАР ПРЕДСТАВЛЯЕТ</div>
@@ -290,6 +294,68 @@ window.__errs = [];
 /* ===== НОВЫЙ ГОД: снег в мире, гирлянды в меню и подарок — с 1 дек по 10 янв ===== */
 const WINTER = (() => { const d = new Date(); return d.getMonth() === 11 || (d.getMonth() === 0 && d.getDate() <= 10); })();
 if(WINTER) document.querySelectorAll('.nydBox').forEach(el => el.style.display = 'block');
+
+/* ===== арт-фон меню и загрузки: закатный город с прожекторами, как в GTA ===== */
+function drawMenuArt(id){
+  const cv = document.getElementById(id);
+  if(!cv) return;
+  const w = cv.width = cv.clientWidth || window.innerWidth;
+  const h = cv.height = cv.clientHeight || window.innerHeight;
+  if(!w || !h) return;
+  const g = cv.getContext('2d');
+  const sky = g.createLinearGradient(0, 0, 0, h);
+  sky.addColorStop(0, '#0a0e22'); sky.addColorStop(0.5, '#2a1d47');
+  sky.addColorStop(0.78, '#7b3a55'); sky.addColorStop(1, '#1a1420');
+  g.fillStyle = sky; g.fillRect(0, 0, w, h);
+  for(let i = 0; i < 140; i++){                            // звёзды
+    g.fillStyle = 'rgba(255,255,255,' + (0.15 + Math.random() * 0.6) + ')';
+    g.fillRect(Math.random() * w, Math.random() * h * 0.5, Math.random() < 0.2 ? 2 : 1, 1);
+  }
+  const mx = w * 0.76, my = h * 0.22, mr = Math.min(w, h) * 0.055;   // луна
+  const mg = g.createRadialGradient(mx, my, mr * 0.4, mx, my, mr * 3);
+  mg.addColorStop(0, 'rgba(255,240,200,0.45)'); mg.addColorStop(1, 'rgba(255,240,200,0)');
+  g.fillStyle = mg; g.beginPath(); g.arc(mx, my, mr * 3, 0, Math.PI * 2); g.fill();
+  g.fillStyle = '#f6e9c0'; g.beginPath(); g.arc(mx, my, mr, 0, Math.PI * 2); g.fill();
+  for(const beam of [[w * 0.3, -0.30], [w * 0.66, 0.26]]){          // прожекторы
+    g.save(); g.translate(beam[0], h * 0.72); g.rotate(beam[1]);
+    const bg = g.createLinearGradient(0, 0, 0, -h * 0.8);
+    bg.addColorStop(0, 'rgba(160,190,255,0.20)'); bg.addColorStop(1, 'rgba(160,190,255,0)');
+    g.fillStyle = bg;
+    g.beginPath(); g.moveTo(-14, 0); g.lineTo(-90, -h * 0.8); g.lineTo(90, -h * 0.8); g.lineTo(14, 0);
+    g.closePath(); g.fill(); g.restore();
+  }
+  let x = 0;                                                // дальний силуэт города
+  g.fillStyle = '#171426';
+  while(x < w){
+    const bw = 30 + Math.random() * 70, bh = h * 0.10 + Math.random() * h * 0.16;
+    g.fillRect(x, h * 0.74 - bh, bw, bh + h * 0.3);
+    x += bw + Math.random() * 14;
+  }
+  x = 0;                                                    // ближний силуэт с окнами
+  while(x < w){
+    const bw = 44 + Math.random() * 90, bh = h * 0.16 + Math.random() * h * 0.26;
+    const by = h * 0.86 - bh;
+    g.fillStyle = '#0c0a14'; g.fillRect(x, by, bw, bh + h * 0.2);
+    for(let wy = by + 8; wy < h * 0.94; wy += 14){
+      for(let wx = x + 6; wx < x + bw - 8; wx += 12){
+        if(Math.random() < 0.30){
+          g.fillStyle = Math.random() < 0.8 ? 'rgba(255,214,120,0.85)' : 'rgba(140,210,255,0.8)';
+          g.fillRect(wx, wy, 5, 7);
+        }
+      }
+    }
+    x += bw + 6 + Math.random() * 20;
+  }
+  const fg = g.createLinearGradient(0, h * 0.8, 0, h);    // низ затемнён под кнопки
+  fg.addColorStop(0, 'rgba(10,8,16,0)'); fg.addColorStop(1, 'rgba(6,5,10,0.96)');
+  g.fillStyle = fg; g.fillRect(0, h * 0.8, w, h * 0.2);
+  const vg = g.createRadialGradient(w / 2, h * 0.4, Math.min(w, h) * 0.2, w / 2, h * 0.5, Math.max(w, h) * 0.75);
+  vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,0.55)');
+  g.fillStyle = vg; g.fillRect(0, 0, w, h);
+}
+drawMenuArt('loadart');
+drawMenuArt('menuart');
+window.addEventListener('resize', function(){ drawMenuArt('loadart'); drawMenuArt('menuart'); });
 window.addEventListener('error', function(e){
   window.__errs.push((e.message || 'err') + ' @ line ' + e.lineno + ':' + e.colno);
 });
@@ -5823,38 +5889,91 @@ function wrapText(c, text, x, y, maxW, lh){
   }
   if(line) c.fillText(line, x, yy);
 }
-function drawMinimap(c){
-  const size = 168, x0 = 18, y0 = H - size - 62;
-  c.save();
-  c.fillStyle = 'rgba(0,0,0,0.6)';
-  rr(c, x0 - 5, y0 - 5, size + 10, size + 10, 8); c.fill();
-  c.strokeStyle = '#4a4b55'; c.lineWidth = 2; c.stroke();
-  c.beginPath(); c.rect(x0, y0, size, size); c.clip();
-  const k = size / WORLD;
-  c.fillStyle = '#4d4d55';
-  for(const b of blockRects) c.fillRect(x0 + b.x*k, y0 + b.z*k, b.w*k, b.h*k);
-  c.fillStyle = '#3f6b3c';
-  for(const p of parks) c.fillRect(x0 + p.x*k, y0 + p.z*k, p.w*k, p.h*k);
-  // города и страны: границы регионов и их названия
-  c.strokeStyle = 'rgba(255,255,255,0.2)'; c.lineWidth = 1;
-  for(const q of [[0,0], [1,0], [0,1], [1,1]])
-    c.strokeRect(x0 + q[0]*WORLD/2*k, y0 + q[1]*WORLD/2*k, WORLD/2*k, WORLD/2*k);
-  c.fillStyle = 'rgba(255,255,255,0.6)'; c.font = 'bold 8px monospace'; c.textAlign = 'center';
-  const rc = [[WORLD/4, WORLD/4], [WORLD*3/4, WORLD/4], [WORLD/4, WORLD*3/4], [WORLD*3/4, WORLD*3/4]];
-  for(let i = 0; i < 4; i++) c.fillText(REGIONS[i].name, x0 + rc[i][0]*k, y0 + rc[i][1]*k);
-  // районы банд (San Andreas) — поверх застройки
-  if(DISTRICTS.length){
-    for(const d of DISTRICTS){
-      c.fillStyle = d.col;
-      c.fillRect(x0 + d.x*k, y0 + d.z*k, d.w*k, d.h*k);
-    }
-    c.strokeStyle = 'rgba(0,0,0,0.55)'; c.lineWidth = 1.5;
-    for(const d of DISTRICTS) c.strokeRect(x0 + d.x*k, y0 + d.z*k, d.w*k, d.h*k);
+let radarCv = null;
+function buildRadarCv(){
+  const PR = 1.6, N = Math.round(WORLD * PR);
+  const cv = document.createElement('canvas'); cv.width = N; cv.height = N;
+  const g = cv.getContext('2d');
+  g.fillStyle = '#2c2c31'; g.fillRect(0, 0, N, N);
+  for(const b of blockRects){ g.fillStyle = '#55555c'; g.fillRect(b.x*PR, b.z*PR, b.w*PR, b.h*PR); }
+  for(const p of parks){ g.fillStyle = '#3f6b3c'; g.fillRect(p.x*PR, p.z*PR, p.w*PR, p.h*PR); }
+  if(DISTRICTS.length){                                     // районы банд полупрозрачно
+    g.globalAlpha = 0.5;
+    for(const d of DISTRICTS){ g.fillStyle = d.col; g.fillRect(d.x*PR, d.z*PR, d.w*PR, d.h*PR); }
+    g.globalAlpha = 1;
   }
+  g.lineCap = 'round';
+  g.strokeStyle = '#83838c'; g.lineWidth = Math.max(3, ROAD * PR * 0.62);
+  g.beginPath();
+  for(let i = 0; i <= GRID; i++){
+    const v = i * CELL;
+    g.moveTo(v*PR, 0); g.lineTo(v*PR, N);
+    g.moveTo(0, v*PR); g.lineTo(N, v*PR);
+  }
+  g.stroke();
+  g.strokeStyle = 'rgba(255,230,140,0.5)'; g.lineWidth = Math.max(1, ROAD * PR * 0.07);
+  g.setLineDash([8, 10]); g.stroke(); g.setLineDash([]);
   if(ED.coast){
-    c.fillStyle = '#e3cf9a'; c.fillRect(x0, y0 + SAND_Z*k, size, (WATER_Z - SAND_Z)*k);
-    c.fillStyle = '#2f7fb8'; c.fillRect(x0, y0 + WATER_Z*k, size, size);
+    g.fillStyle = '#c9b57f'; g.fillRect(0, SAND_Z*PR, N, (WATER_Z - SAND_Z)*PR);
+    g.fillStyle = '#1d5f8f'; g.fillRect(0, WATER_Z*PR, N, N - WATER_Z*PR);
+    g.strokeStyle = 'rgba(255,255,255,0.7)'; g.lineWidth = 3;
+    g.beginPath(); g.moveTo(0, WATER_Z*PR); g.lineTo(N, WATER_Z*PR); g.stroke();
   }
+  g.strokeStyle = 'rgba(0,0,0,0.65)'; g.lineWidth = 6; g.strokeRect(0, 0, N, N);
+  radarCv = cv;
+}
+function radarGeom(){
+  const R = clamp(Math.round(H * 0.13), 64, 92);
+  return {R:R, cx:20 + R, cy:H - 20 - R};
+}
+function drawMinimap(c){      // ===== ГТА-РАДАР: круг, следит за игроком, вращается =====
+  const bl0 = c.textBaseline;
+  if(!radarCv) buildRadarCv();
+  const g0 = radarGeom(), R = g0.R, cx = g0.cx, cy = g0.cy;
+  const k = (2 * R) / 230;                              // сколько мировых единиц в диаметре
+  c.save();
+  c.beginPath(); c.arc(cx, cy, R, 0, Math.PI*2); c.clip();
+  c.fillStyle = '#0d0d11'; c.fillRect(cx - R, cy - R, 2*R, 2*R);
+  c.translate(cx, cy);
+  c.rotate(-Math.PI/2 - player.angle);                  // вперёд игрока — вверх
+  c.scale(k, k);
+  c.translate(-player.x, -player.z);
+  c.drawImage(radarCv, 0, 0, radarCv.width, radarCv.height, 0, 0, WORLD, WORLD);
+  // конус обзора (как в GTA V)
+  const cone = c.createRadialGradient(0, 0, 6, 0, 0, R);
+  cone.addColorStop(0, 'rgba(255,255,255,0.32)');
+  cone.addColorStop(1, 'rgba(255,255,255,0)');
+  c.fillStyle = cone;
+  c.beginPath(); c.moveTo(0, 0);
+  c.arc(0, 0, R, -Math.PI/2 - 0.3, -Math.PI/2 + 0.3);
+  c.closePath(); c.fill();
+  c.restore();
+
+  // проекция мира → экран радара
+  const proj = function(wx, wz){
+    const dx = wx - player.x, dz = wz - player.z;
+    const ca = Math.cos(player.angle), sa = Math.sin(player.angle);
+    return {x: cx + (dz*ca - dx*sa)*k, y: cy + (-dx*ca - dz*sa)*k};
+  };
+  const blip = function(wx, wz, col, shape, pulse){
+    const p = proj(wx, wz);
+    const dx = p.x - cx, dy = p.y - cy, d = Math.hypot(dx, dy) || 1;
+    const out = d > R - 9;
+    c.save();
+    c.translate(out ? cx + dx*(R - 9)/d : p.x, out ? cy + dy*(R - 9)/d : p.y);
+    c.fillStyle = col; c.strokeStyle = 'rgba(0,0,0,0.85)'; c.lineWidth = 1;
+    if(out){                                             // за краем — стрелка у кромки
+      c.rotate(Math.atan2(dy, dx));
+      c.beginPath(); c.moveTo(6, 0); c.lineTo(-4.5, -4.5); c.lineTo(-4.5, 4.5); c.closePath();
+      c.fill(); c.stroke();
+    } else {
+      const s = pulse ? (3.4 + Math.sin(S.time*5)*1.1) : 3.4;
+      if(shape === 'sq'){ c.fillRect(-s, -s, s*2, s*2); c.strokeRect(-s, -s, s*2, s*2); }
+      else { c.beginPath(); c.arc(0, 0, s, 0, Math.PI*2); c.fill(); c.stroke(); }
+    }
+    c.restore();
+  };
+  // цель миссии (жёлтая, пульсирует)
   let t = null;
   if(M.phase === 'run' && M.def){
     if(M.def.type === 'deliver') t = M.target;
@@ -5863,81 +5982,83 @@ function drawMinimap(c){
       t = {x: M.district.x + M.district.w/2, z: M.district.z + M.district.h/2};
     else if(M.def.type === 'race' && M.checks && M.checks[M.cp]) t = M.checks[M.cp];
     else if(M.def.type === 'collect'){
-      const m = pickups.filter(p => p.type === 'mission');
-      if(m.length) t = m[0];
+      const mp = pickups.filter(p => p.type === 'mission');
+      if(mp.length) t = mp[0];
     }
   }
-  if(t){
-    c.fillStyle = '#f5c542';
-    c.beginPath(); c.arc(x0 + t.x*k, y0 + t.z*k, 5 + Math.sin(S.time*5)*1.5, 0, Math.PI*2); c.fill();
+  if(t) blip(t.x, t.z, '#ffd23f', 'dot', true);
+  // места и компании (магазины, салоны, аптеки...)
+  for(const p of PLACES) blip(p.x, p.z, placeColCss(p.kind), 'sq');
+  // спецобъекты: военная база / полицейский участок
+  for(const q of SPECIALS) blip(q.x, q.z, q.s.kind === 'mil' ? '#8fa06a' : '#6fa8ff', 'sq');
+  if(ED.garage) blip(GARAGE.x, GARAGE.z, '#4bd86a', 'sq');
+  // розыск: полиция и техника — только со звёздами (как в GTA)
+  const stars = Math.ceil(S.wanted - 0.05);
+  if(stars >= 1){
+    for(const cr of cars) if(cr.type === 'police' && !cr.dead) blip(cr.x, cr.z, '#5b8dff', 'dot');
+    for(const q of peds) if(q.cop && !q.dead) blip(q.x, q.z, '#5b8dff', 'dot');
+    for(const h of helis) if(!h.dead) blip(h.x, h.z, '#7fe6ff', 'dot');
+    for(const d of drones) if(!d.dead) blip(d.x, d.z, '#ff9b2a', 'dot');
+    for(const cr of cars) if(cr.type === 'tank' && !cr.dead) blip(cr.x, cr.z, '#4a5a33', 'sq');
   }
-  c.fillStyle = '#5b8dff';
-  for(const cr of cars) if(cr.type === 'police' && !cr.dead) c.fillRect(x0 + cr.x*k - 2, y0 + cr.z*k - 2, 4, 4);
-  for(const q of peds) if(q.cop && !q.dead) c.fillRect(x0 + q.x*k - 1.5, y0 + q.z*k - 1.5, 3, 3);
-  // дома и компании
-  for(const p of PLACES){
-    c.fillStyle = placeColCss(p.kind);
-    c.fillRect(x0 + p.x*k - 2.5, y0 + p.z*k - 2.5, 5, 5);
-  }
-  // военная база и полицейский участок — метки с крестом
-  for(const q of SPECIALS){
-    c.fillStyle = q.s.kind === 'mil' ? '#8fa06a' : '#6fa8ff';
-    c.fillRect(x0 + q.x*k - 4.5, y0 + q.z*k - 4.5, 9, 9);
-    c.fillStyle = '#ffffff';
-    c.fillRect(x0 + q.x*k - 1, y0 + q.z*k - 4.5, 2, 9);
-    c.fillRect(x0 + q.x*k - 4.5, y0 + q.z*k - 1, 9, 2);
-  }
-  // дроны — оранжевые треугольники
-  c.fillStyle = '#ff9b2a';
-  for(const d of drones) if(!d.dead){
-    c.save(); c.translate(x0 + d.x*k, y0 + d.z*k); c.rotate(Math.PI/4);
-    c.fillRect(-2.5, -2.5, 5, 5); c.restore();
-  }
-  // 5★: танки (тёмно-зелёный квадрат) и 4★: вертолёты (голубой ромб)
-  c.fillStyle = '#4a5a33';
-  for(const cr of cars) if(cr.type === 'tank' && !cr.dead){ c.fillRect(x0 + cr.x*k - 3.4, y0 + cr.z*k - 3.4, 7, 7); }
-  c.fillStyle = '#7fe6ff';
-  for(const h of helis) if(!h.dead){
-    c.save(); c.translate(x0 + h.x*k, y0 + h.z*k); c.rotate(Math.PI/4);
-    c.fillRect(-3, -3, 6, 6); c.restore();
-  }
-  if(LAW.target && !LAW.target.dead){          // разыскиваемый бандит
-    c.fillStyle = '#ff9500';
-    c.beginPath(); c.arc(x0 + LAW.target.x*k, y0 + LAW.target.z*k, 4, 0, Math.PI*2); c.fill();
-  }
-  // киллеры (красные) и герои (зелёные)
+  if(LAW.target && !LAW.target.dead) blip(LAW.target.x, LAW.target.z, '#ff9500', 'dot');
   for(const p of peds){
     if(p.dead || (!p.killer && !p.crew)) continue;
-    c.fillStyle = p.killer ? '#ff3b30' : '#4bd86a';
-    c.beginPath(); c.arc(x0 + p.x*k, y0 + p.z*k, p.killer ? 3.4 : 2.8, 0, Math.PI*2); c.fill();
+    blip(p.x, p.z, p.killer ? '#ff3b30' : '#4bd86a', 'dot');
   }
-  // гараж
-  if(ED.garage){
-    c.fillStyle = '#4bd86a';
-    c.fillRect(x0 + GARAGE.x*k - 4, y0 + GARAGE.z*k - 4, 8, 8);
-    c.strokeStyle = '#000'; c.lineWidth = 1; c.strokeRect(x0 + GARAGE.x*k - 4, y0 + GARAGE.z*k - 4, 8, 8);
-  }
-  // направление взгляда
-  c.strokeStyle = 'rgba(255,255,255,0.7)'; c.lineWidth = 2;
-  c.beginPath();
-  c.moveTo(x0 + player.x*k, y0 + player.z*k);
-  c.lineTo(x0 + (player.x + Math.cos(camState.yaw)*14)*k, y0 + (player.z + Math.sin(camState.yaw)*14)*k);
-  c.stroke();
-  c.fillStyle = '#fff';
-  c.beginPath(); c.arc(x0 + player.x*k, y0 + player.z*k, 4, 0, Math.PI*2); c.fill();
-  c.strokeStyle = '#000'; c.lineWidth = 1.5; c.stroke();
+  // стрелка игрока — в центре, всегда смотрит вверх
+  c.save();
+  c.translate(cx, cy);
+  c.fillStyle = '#fff'; c.strokeStyle = 'rgba(0,0,0,0.9)'; c.lineWidth = 1.5;
+  c.beginPath(); c.moveTo(0, -8); c.lineTo(-5.5, 5.5); c.lineTo(0, 2.5); c.lineTo(5.5, 5.5);
+  c.closePath(); c.fill(); c.stroke();
   c.restore();
-  c.fillStyle = '#c9cad2'; c.font = 'bold 10px monospace'; c.textAlign = 'left';
+  // север
+  c.font = 'bold 11px monospace'; c.textAlign = 'center'; c.textBaseline = 'middle';
+  c.lineWidth = 3; c.strokeStyle = 'rgba(0,0,0,0.85)';
+  const nx = cx - Math.cos(player.angle)*(R - 8), ny = cy + Math.sin(player.angle)*(R - 8);
+  c.strokeText('С', nx, ny);
+  c.fillStyle = '#fff'; c.fillText('С', nx, ny);
+  c.textBaseline = 'alphabetic';
+  // дуга здоровья вокруг радара (нижняя половина, как в GTA V)
+  c.lineWidth = 5; c.strokeStyle = 'rgba(0,0,0,0.6)';
+  c.beginPath(); c.arc(cx, cy, R + 3, Math.PI*0.75, Math.PI*0.25, true); c.stroke();
+  const hpF = clamp(S.health / S.maxHealth, 0, 1);
+  c.strokeStyle = S.health > 35 ? '#4bd86a' : '#e0453a';
+  c.beginPath();
+  c.arc(cx, cy, R + 3, Math.PI*0.75, Math.PI*0.75 - hpF*Math.PI*0.5, true);
+  c.stroke();
+  // рамка
+  c.lineWidth = 4; c.strokeStyle = 'rgba(0,0,0,0.85)';
+  c.beginPath(); c.arc(cx, cy, R + 0.5, 0, Math.PI*2); c.stroke();
+  c.lineWidth = 1.5; c.strokeStyle = '#b9bac4';
+  c.beginPath(); c.arc(cx, cy, R - 1, 0, Math.PI*2); c.stroke();
+  // нитро рядом с радаром (в машине)
+  if(S.inCar){
+    const bx2 = cx + R + 12, by2 = cy + R - 26;
+    c.fillStyle = 'rgba(0,0,0,0.55)'; rr(c, bx2, by2, 64, 10, 3); c.fill();
+    c.fillStyle = '#5cd0ff'; rr(c, bx2, by2, 64 * S.nitro / 100, 10, 3); c.fill();
+    c.font = 'bold 8px monospace'; c.textAlign = 'left'; c.fillStyle = '#dff4ff';
+    c.fillText('N2O', bx2 + 2, by2 - 3);
+  }
+  // подпись района над радаром
+  c.textAlign = 'left'; c.font = 'bold 10px monospace';
+  c.lineWidth = 3; c.strokeStyle = 'rgba(0,0,0,0.85)';
+  let lab;
   if(DISTRICTS.length){
     const mine = DISTRICTS.filter(d => d.owner === 'ally').length;
     const dz = districtAt(player.x, player.z);
+    lab = 'ВАШИ РАЙОНЫ: ' + mine + '/' + DISTRICTS.length + (dz ? ' • ЗДЕСЬ: ' + dz.name : '');
     c.fillStyle = '#4bd86a';
-    c.fillText('ВАШИ РАЙОНЫ: ' + mine + '/' + DISTRICTS.length +
-      (dz ? ' • ЗДЕСЬ: ' + dz.name : ''), x0 + 4, y0 - 9);
   } else {
-    c.fillText('ALEX CITY • ' + ED.short, x0 + 4, y0 - 9);
+    lab = 'ALEX CITY • ' + ED.short;
+    c.fillStyle = '#c9cad2';
   }
+  c.strokeText(lab, cx - R, cy - R - 8);
+  c.fillText(lab, cx - R, cy - R - 8);
+  c.textBaseline = bl0;
 }
+
 function drawBigMap(c){
   c.fillStyle = 'rgba(5,5,8,0.9)'; c.fillRect(0, 0, W, H);
   const size = Math.min(W, H) * 0.8;
@@ -6071,6 +6192,7 @@ function drawSpeech(c){
     c.textAlign = 'left';
   }
 }
+let cashFx = [], lastMoney = null;              // всплывающие ±$ как в GTA
 function drawHUD(){
   const c = hctx;
   c.clearRect(0, 0, W, H);
@@ -6147,9 +6269,9 @@ function drawHUD(){
     c.textAlign = 'right';
     c.font = 'bold 13px monospace';
     c.fillStyle = 'rgba(8,10,14,0.6)';
-    rr(c, W - 152, 146, 136, 20, 5); c.fill();
+    rr(c, W - 152, 190, 136, 20, 5); c.fill();
     c.fillStyle = '#ffab7a';
-    c.fillText('🔒 ТЮРЬМА ' + Math.ceil(S.jailT) + ' c • R залог', W - 26, 160);
+    c.fillText('🔒 ТЮРЬМА ' + Math.ceil(S.jailT) + ' c • R залог', W - 26, 204);
   }
 
   // деньги и звёзды
@@ -6160,6 +6282,31 @@ function drawHUD(){
   c.strokeText(money, W - 20, 52);
   c.fillStyle = '#8ef0a0';
   c.fillText(money, W - 20, 52);
+  // всплывающие изменения средств — как в GTA
+  if(lastMoney === null) lastMoney = S.money;
+  else if(S.money !== lastMoney){
+    cashFx.push({v: S.money - lastMoney, t0: performance.now()});
+    lastMoney = S.money;
+    if(cashFx.length > 6) cashFx.shift();
+  }
+  {
+    const nowMs = performance.now();
+    cashFx = cashFx.filter(f => nowMs - f.t0 < 1600);
+    const mw = c.measureText(money).width;
+    c.font = 'bold 17px "Arial Black", sans-serif';
+    c.textAlign = 'right';
+    for(const f of cashFx){
+      const age = (nowMs - f.t0) / 1000;
+      c.globalAlpha = Math.max(0, 1 - age / 1.6);
+      c.lineWidth = 4; c.strokeStyle = 'rgba(0,0,0,0.9)';
+      const txt = (f.v > 0 ? '+$' : '-$') + Math.abs(f.v);
+      const tx = W - 26 - mw - 12, ty = 50 - age * 14;
+      c.strokeText(txt, tx, ty);
+      c.fillStyle = f.v > 0 ? '#8ef0a0' : '#ff6b5a';
+      c.fillText(txt, tx, ty);
+    }
+    c.globalAlpha = 1;
+  }
   if(perksNow().owner){
     c.font = 'bold 13px "Arial Black", sans-serif';
     c.textAlign = 'center';
@@ -6199,28 +6346,19 @@ function drawHUD(){
     c.fillStyle = ntank ? '#ff6b5a' : (nheli ? '#7fe6ff' : '#cfe0ff');
     c.fillText(info, W - 20, 130);
   }
-
-  // здоровье / патроны / нитро
-  const bx = 20, by = H - 46;
-  c.textAlign = 'left';
-  c.fillStyle = 'rgba(0,0,0,0.55)'; rr(c, bx, by, 300, 26, 5); c.fill();
-  const hpw = 130 * clamp(S.health / S.maxHealth, 0, 1);
-  c.fillStyle = S.health > 35 ? '#4bd86a' : '#e0453a';
-  rr(c, bx + 5, by + 5, hpw, 16, 3); c.fill();
-  c.fillStyle = '#fff'; c.font = 'bold 14px monospace'; c.textBaseline = 'middle';
-  c.fillText('HP ' + Math.ceil(S.health), bx + 5, by + 13);
-  const cw = WP();
-  c.fillStyle = '#f5c542';
-  c.fillText(cw.melee ? 'БОЕЗАПАС: ∞' : ('ПАТРОНЫ ' + (S.infAmmo ? '∞' : (S.arms[cw.ammo] || 0))), bx + 145, by + 13);
-  // нитро
-  if(S.inCar){
-    c.fillStyle = 'rgba(255,255,255,0.15)';
-    rr(c, bx + 232, by + 5, 62, 16, 3); c.fill();
-    c.fillStyle = '#5cd0ff';
-    rr(c, bx + 232, by + 5, 62 * S.nitro / 100, 16, 3); c.fill();
-    c.fillStyle = '#dff4ff'; c.font = 'bold 11px monospace';
-    c.fillText('N2O', bx + 245, by + 13);
+  // оружие и патроны — правый верх, как в GTA
+  {
+    const wTop = WP();
+    const at = wTop.melee ? '∞' : (S.infAmmo ? '∞' : String(S.arms[wTop.ammo] || 0));
+    const line = wTop.name + '   ' + at;
+    c.textAlign = 'right'; c.font = 'bold 16px "Arial Black", sans-serif';
+    c.lineWidth = 4; c.strokeStyle = 'rgba(0,0,0,0.85)';
+    c.strokeText(line, W - 20, 164);
+    c.fillStyle = '#e6e6ea';
+    c.fillText(line, W - 20, 164);
   }
+
+  c.textBaseline = 'middle';       // здоровье — дуга вокруг радара, нитро — бар у радара
 
   // оружие / подсказка
   c.font = 'bold 12px monospace';
@@ -6278,33 +6416,25 @@ function drawHUD(){
     c.fillText(curW.melee ? 'ЛКМ — УДАР' : ('ЛКМ — ОГОНЬ' + (curW.zoom ? ' • ПКМ — ОПТИКА' : '')),
       W / 2, H - sh - 54);
   }
-  // телефон (левый верхний угол)
+  // подсказки — стопкой над радаром (слева внизу, как в GTA)
   if(ED.phone){
-    c.textAlign = 'left'; c.font = 'bold 12px monospace';
-    c.fillStyle = 'rgba(0,0,0,0.5)'; rr(c, 16, H - 92, 168, 22, 5); c.fill();
-    c.fillStyle = '#8fb8d8';
-    c.fillText((S.unread ? '📱 P — ТЕЛЕФОН (' + S.unread + ' new)' : '📱 P — ТЕЛЕФОН'), 26, H - 77);
-    if(NET.on){
-      c.fillStyle = 'rgba(0,0,0,0.5)'; rr(c, 16, H - 204, 168, 22, 5); c.fill();
-      c.fillStyle = '#4bd86a';
-      c.fillText('🌐 СЕТЬ • ИГРОКОВ: ' + netCount(), 26, H - 189);
-    }
+    const rg1 = radarGeom();
+    const hy0 = rg1.cy - rg1.R - 40;
+    const hints = [];
+    hints.push([S.unread ? '📱 P — ТЕЛЕФОН (' + S.unread + ' new)' : '📱 P — ТЕЛЕФОН', '#8fb8d8']);
+    if(NET.on) hints.push(['🌐 СЕТЬ • ИГРОКОВ: ' + netCount(), '#4bd86a']);
     if(ED.crew){
       const crewN = peds.filter(p => p.crew && !p.dead).length;
-      c.fillStyle = 'rgba(0,0,0,0.5)'; rr(c, 16, H - 120, 168, 22, 5); c.fill();
-      c.fillStyle = crewN ? '#4bd86a' : '#8fb8d8';
-      c.fillText('👥 T — ГЕРОИ: ' + crewN + '/3', 26, H - 105);
+      hints.push(['👥 T — ГЕРОИ: ' + crewN + '/3', crewN ? '#4bd86a' : '#8fb8d8']);
     }
-    if(ED.style){
-      c.fillStyle = 'rgba(0,0,0,0.5)'; rr(c, 16, ED.crew ? H - 148 : H - 120, 168, 22, 5); c.fill();
-      c.fillStyle = '#f5c542';
-      c.fillText('💈 Y — ПРИЧЁСКА', 26, (ED.crew ? H - 133 : H - 105));
-    }
-    if(ED.garage){
-      const gy = H - (ED.style ? (ED.crew ? 176 : 148) : (ED.crew ? 148 : 120));
-      c.fillStyle = 'rgba(0,0,0,0.5)'; rr(c, 16, gy, 168, 22, 5); c.fill();
-      c.fillStyle = '#4bd86a';
-      c.fillText(S.garSaved ? '🚗 ГАРАЖ: ЕСТЬ МАШИНА' : '🚗 ГАРАЖ: ПУСТ', 26, gy + 15);
+    if(ED.style) hints.push(['💈 Y — ПРИЧЁСКА', '#f5c542']);
+    if(ED.garage) hints.push([S.garSaved ? '🚗 ГАРАЖ: ЕСТЬ МАШИНА' : '🚗 ГАРАЖ: ПУСТ', '#4bd86a']);
+    c.textAlign = 'left'; c.font = 'bold 12px monospace';
+    for(let i = 0; i < hints.length; i++){
+      const y = hy0 - i * 28;
+      c.fillStyle = 'rgba(0,0,0,0.5)'; rr(c, 16, y, 168, 22, 5); c.fill();
+      c.fillStyle = hints[i][1];
+      c.fillText(hints[i][0], 26, y + 15);
     }
   }
   // киллер рядом
@@ -6534,17 +6664,53 @@ function drawHUD(){
     drawBigMap(c);
   }
   if(S.paused){
-    c.fillStyle = 'rgba(0,0,0,0.65)'; c.fillRect(0, 0, W, H);
-    c.textAlign = 'center';
-    c.font = 'bold 64px "Arial Black", sans-serif';
-    c.lineWidth = 8; c.strokeStyle = '#000';
-    c.strokeText('ПАУЗА', W/2, H/2);
-    c.fillStyle = '#f5c542'; c.fillText('ПАУЗА', W/2, H/2);
-    c.font = 'bold 18px monospace'; c.fillStyle = '#fff';
-    c.fillText('ESC — продолжить', W/2, H/2 + 46);
-    c.font = '13px monospace'; c.fillStyle = '#8f9099';
-    c.fillText('АЛЕКСТАР', W/2, H/2 + 76);
+    c.fillStyle = 'rgba(0,0,0,0.72)'; c.fillRect(0, 0, W, H);
+    const panelOpen = phoneEl.style.display === 'block' ||
+      document.getElementById('call').style.display === 'block' || shopUI.open;
+    if(!panelOpen){                                    // ГТА-меню паузы слева
+      const items = ['ПРОДОЛЖИТЬ', 'НАЧАТЬ ЗАНОВО', 'В ЛАУНЧЕР'];
+      const mx = 70, my = H / 2 - 40;
+      c.textAlign = 'left';
+      c.font = 'bold 14px monospace';
+      c.lineWidth = 4; c.strokeStyle = 'rgba(0,0,0,0.9)';
+      c.strokeText('GTA АЛЕКС • ПАУЗА', mx, my - 66);
+      c.fillStyle = '#f5c542';
+      c.fillText('GTA АЛЕКС • ПАУЗА', mx, my - 66);
+      for(let i = 0; i < items.length; i++){
+        const sel = i === pauseSel;
+        const y = my + i * 46;
+        if(sel){
+          c.fillStyle = 'rgba(245,197,66,0.92)';
+          rr(c, mx - 16, y - 26, 340, 36, 6); c.fill();
+        }
+        c.font = sel ? 'bold 21px "Arial Black", sans-serif' : 'bold 18px "Arial Black", sans-serif';
+        if(sel){
+          c.fillStyle = '#14141a';
+        } else {
+          c.lineWidth = 4; c.strokeStyle = 'rgba(0,0,0,0.9)';
+          c.strokeText(items[i], mx, y);
+          c.fillStyle = '#e6e6ea';
+        }
+        c.fillText(items[i], mx, y);
+      }
+      const hintT = '↑↓ / W-S — ВЫБОР • ENTER — ОК • ESC — ПРОДОЛЖИТЬ';
+      c.font = 'bold 12px monospace';
+      c.lineWidth = 3; c.strokeStyle = 'rgba(0,0,0,0.9)';
+      c.strokeText(hintT, mx, my + 3 * 46 + 6);
+      c.fillStyle = '#9a9ba3';
+      c.fillText(hintT, mx, my + 3 * 46 + 6);
+    }
     c.textAlign = 'left';
+  }
+}
+let pauseSel = 0;
+function pauseKeys(code){
+  if(code === 'ArrowUp' || code === 'KeyW'){ pauseSel = (pauseSel + 2) % 3; return; }
+  if(code === 'ArrowDown' || code === 'KeyS'){ pauseSel = (pauseSel + 1) % 3; return; }
+  if(code === 'Enter' || code === 'Space'){
+    if(pauseSel === 0) S.paused = false;
+    else if(pauseSel === 1) location.reload();
+    else location.href = 'index.html';
   }
 }
 
@@ -7286,8 +7452,16 @@ window.addEventListener('keydown', e => {
     return;                                  // во время звонка другие клавиши не работают
   }
   if(shopUI.open){ shopKeys(e.code); return; }               // меню покупок: стрелки/Enter/Esc
-  if(e.code === 'KeyP' || e.code === 'Escape'){ phoneOpen(); return; }
-  if(phoneEl.style.display === 'block'){ phoneKeys(e.code); return; }  // телефон: кнопки с клавиатуры
+  if(phoneEl.style.display === 'block'){ // телефон открыт: P/Esc — закрыть, остальное — кнопки
+    if(e.code === 'KeyP' || e.code === 'Escape'){ phoneOpen(); return; }
+    phoneKeys(e.code); return;
+  }
+  if(e.code === 'KeyP'){ phoneOpen(); return; }               // P — телефон
+  if(e.code === 'Escape'){                                    // ESC — ГТА-меню паузы
+    if(S.paused){ S.paused = false; return; }
+    S.paused = true; pauseSel = 0; return;
+  }
+  if(S.paused){ pauseKeys(e.code); return; }                  // пауза блокирует игровые клавиши
   // ===== ДОМА И КОМПАНИИ: G — войти/выйти, R — действие =====
   if(e.code === 'KeyG'){
     if(S.inside) exitPlace();
@@ -7314,7 +7488,6 @@ window.addEventListener('keydown', e => {
   if(e.code === 'KeyE'){ cycleWeapon(1); return; }
   if(e.code === 'KeyT' && ED.crew) summonCrew();
   if(e.code === 'KeyY' && ED.style) cycleHair();
-  if(e.code === 'Escape') S.paused = !S.paused;
   if(e.code === 'KeyN'){ S.muted = !S.muted; if(master) master.gain.value = S.muted ? 0 : 0.5; }
   if(e.code === 'KeyH' && S.inCar) sfx.horn();
 });
