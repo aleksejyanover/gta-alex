@@ -8,7 +8,7 @@
   * { margin:0; padding:0; box-sizing:border-box; }
   html,body { width:100%; height:100%; overflow:hidden; background:#05060a;
     font-family:"Arial Black", Impact, sans-serif; }
-  #gl { position:fixed; inset:0; display:block; }
+  #gl { position:fixed; inset:0; display:block; filter:saturate(1.1) contrast(1.05); }
   #hud { position:fixed; inset:0; pointer-events:none; }
   /* HQ-виньетка (GTA 5 / GTA 6) — киношный край кадра */
   #vignette { display:none; position:fixed; inset:0; pointer-events:none; z-index:5;
@@ -412,11 +412,11 @@ const ED = ({
           {type:'race',    text:'Финал: 6 контрольных точек', time:115, pay:2700},
           {type:'race',    text:'Ночная гонка на выживание', time:85, pay:3400}
         ]},
-  // ПЛЯЖНЫЙ ВАЙС-СИТИ (BETA): ОТ ПЕРВОГО ЛИЦА, максимум реализма, океан, катера
-  '6': {title:'GTA АЛЕКС 6', short:'GTA АЛЕКС 6', sub:'BETA • ОТ ПЕРВОГО ЛИЦА • ПЛЯЖ • МАКС. РЕАЛИЗМ',
+  // ПЛЯЖНЫЙ ВАЙС-СИТИ: ОТ ПЕРВОГО ЛИЦА, максимум реализма, океан, катера
+  '6': {title:'GTA АЛЕКС 6', short:'GTA АЛЕКС 6', sub:'ОТ ПЕРВОГО ЛИЦА • ВАЙС-СИТИ • ПЛЯЖ • МАКС. РЕАЛИЗМ',
         tod:0.68, dayLen:380, skyDay:0x8ec9ee, skyNight:0x070518, skySet:0xff5ca8,
         palette:[0x7a5cd0,0x4a90d0,0xd05cb0,0x50c8d0,0x9a6ae0,0x3a3f6a,0x2f6f9a],
-        neon:true, beta:true, coast:true, sport:true, cars:96, peds:92, hud:'#ff5ca8',
+        neon:true, coast:true, sport:true, cars:96, peds:92, hud:'#ff5ca8',
         fp:true, real:3, killers:3, phone:true, support:true,
         missions:[
           {type:'car',     text:'Сядь в спорткар — жми F'},
@@ -1016,6 +1016,7 @@ const groundTex = makeGroundTex();const ground = new THREE.Mesh(new THREE.PlaneG
   HQ ? new THREE.MeshStandardMaterial({map: groundTex, roughness:0.92, metalness:0.02, envMapIntensity:0.45})
      : new THREE.MeshLambertMaterial({map: groundTex}));
 ground.rotation.x = -Math.PI/2;
+if(HQ && ED.rain) ground.material.roughness = 0.4;   // мокрый асфальт блестит в дождь
 ground.position.set(WORLD/2, 0, WORLD/2);
 ground.receiveShadow = true;
 scene.add(ground);
@@ -2195,6 +2196,7 @@ pPoints.frustumCulled = false;
 scene.add(pPoints);
 const parts = [];
 const tmpColor = new THREE.Color();
+const tmpExh = new THREE.Vector3();            // временный вектор для выхлопа
 function spawnPart(x, y, z, vx, vy, vz, life, col, grav){
   if(parts.length >= P_MAX) parts.shift();
   tmpColor.setHex(col);
@@ -5216,6 +5218,22 @@ function syncCar(c, dt){
   }
   c.beam.material.opacity = S.nightF * 0.5;
   c.pool.material.opacity = S.nightF * 0.32;
+  /* задние фонари: вспыхивают при торможении, ярче ночью */
+  const wasSpeed = c.pSpeed; c.pSpeed = c.speed;
+  if(c.tl){
+    const braking = wasSpeed !== undefined && c.speed > 2 && c.speed < wasSpeed - 0.02;
+    c.tl.material.color.setHex(braking ? 0xff4040 : (S.nightF > 0.25 ? 0xd22020 : 0x8a1616));
+  }
+  /* выхлоп: лёгкий пар из трубы при разгоне (рядом с игроком) */
+  if(!c.boat && wasSpeed !== undefined && c.speed > wasSpeed + 0.02 && c.speed > 4 &&
+     Math.abs(c.x - player.x) < 60 && Math.abs(c.z - player.z) < 60 && Math.random() < dt * 2.5){
+    tmpExh.set(-2.5, 0.6, 0);
+    c.group.localToWorld(tmpExh);
+    const ex = tmpExh.x - c.x, ez = tmpExh.z - c.z, el = Math.hypot(ex, ez) || 1;
+    spawnPart(tmpExh.x, tmpExh.y, tmpExh.z,
+      ex / el * rand(0.8, 2), rand(0.3, 0.8), ez / el * rand(0.8, 2),
+      rand(0.4, 0.8), 0x9aa0a6, 1.4);
+  }
   if(c.flash > 0){
     c.bodyMat.emissive.setHex(0xffffff);
     c.bodyMat.emissiveIntensity = c.flash * 3;
@@ -5613,6 +5631,9 @@ function updateCamera(dt){
       (inCar ? 1.42 : 1.62) + (inCar ? Math.sin(S.time * 9) * Math.min(Math.abs(S.inCar.speed) * 0.004, 0.05)
                                      + (S.inCar.airborne ? S.inCar.airH : 0) : S.jetY + S.jumpY + S.roofY),
       tz + (inCar ? Math.sin(camState.yaw) * 0.35 : 0));
+    /* покачивание головы при ходьбе — «живая» камера как в GTA 5/6 */
+    if(!inCar && !S.dead && S.jumpY === 0 && player.moving > 0.04)
+      camDesired.y += Math.sin(S.time * (player.moving > 0.7 ? 11.5 : 8.5)) * (0.028 + 0.024 * player.moving);
     /* F3/F4 — отодвинуть камеру назад по направлению взгляда.
        Смещение входит в ЦЕЛЕВУЮ точку, иначе сглаживание будет с ним бороться
        и камера уедет в несколько раз дальше. 0 = обычное первое лицо. */
@@ -5692,6 +5713,7 @@ function updateCamera(dt){
 const skyCol = new THREE.Color();
 const cNight = new THREE.Color(ED.skyNight), cDay = new THREE.Color(ED.skyDay), cSet = new THREE.Color(ED.skySet);
 const cSunDay = new THREE.Color(0xfff2d0), cSunSet = new THREE.Color(0xff9a4a), cMoon = new THREE.Color(0x94a8ff);
+let lightningEl = null;                        // белая вспышка молнии поверх игры
 function updateSky(dt){
   S.tod = (S.tod + dt / S.dayLen) % 1;
   const elev = Math.sin((S.tod - 0.25) * Math.PI * 2);
@@ -5738,6 +5760,52 @@ function updateSky(dt){
         0.4 + glow * 0.6, 0.4 + glow * 0.53, 0.4 + glow * 0.25);
     }
     for(const l of lampBulbs){ l.halo.material.opacity = glow * 0.55; l.pool.material.opacity = glow * 0.3; }
+  }
+
+  /* ===== ГРОЗА: молнии освещают дождливый город ===== */
+  if(ED.rain){
+    if(!lightningEl){
+      lightningEl = document.createElement('div');
+      lightningEl.style.cssText = 'position:fixed;inset:0;background:#eef4ff;opacity:0;' +
+        'pointer-events:none;z-index:8';
+      document.body.appendChild(lightningEl);
+    }
+    if(S.stormT === undefined) S.stormT = rand(5, 14);
+    S.stormT -= dt;
+    if(S.stormT <= 0){
+      S.stormT = rand(9, 24);
+      S.flashT = rand(0.35, 0.7);
+      blip(44, 1.8, 0.3, 'sine');               // далёкий гром
+      blip(33, 2.4, 0.2, 'triangle');
+    }
+    if(S.flashT > 0){
+      S.flashT -= dt;
+      const f = (Math.random() < 0.55 ? 1 : 0.4) * clamp(S.flashT * 3, 0, 1);
+      ambient.intensity += f * 2.6;             // город вспыхивает
+      sun.intensity += f * 1.6;
+      skyUni.glow.value = Math.min(1.7, skyUni.glow.value + f * 1.5);   // облака светятся
+      lightningEl.style.opacity = (f * 0.3).toFixed(3);
+    } else lightningEl.style.opacity = '0';
+  }
+
+  /* ===== НОВОГОДНИЙ САЛЮТ над городом ===== */
+  if(WINTER && S.dayF < 0.4 && S.state === 'play'){
+    if(S.fwT === undefined) S.fwT = rand(4, 9);
+    S.fwT -= dt;
+    if(S.fwT <= 0){
+      S.fwT = rand(8, 15);
+      const fx = clamp(player.x + rand(-80, 80), 12, WORLD - 12);
+      const fz = clamp(player.z + rand(-80, 80), 12, WORLD - 12);
+      const fy = rand(26, 46);
+      const col = pick([0xff5ca8, 0xffd23f, 0x5cd0ff, 0x7dff8a, 0xffffff, 0xb48aff]);
+      for(let i = 0; i < 32; i++){
+        const a = rand(0, Math.PI * 2), el = rand(-0.55, 1.25), sp = rand(7, 16);
+        spawnPart(fx, fy, fz, Math.cos(a) * Math.cos(el) * sp, Math.sin(el) * sp + 3.5,
+          Math.sin(a) * Math.cos(el) * sp, rand(1.0, 1.8), col, 3.5);
+      }
+      blip(760, 0.07, 0.2, 'square');
+      blip(rand(320, 520), 0.05, 0.14, 'triangle');
+    }
   }
 }
 
@@ -6485,13 +6553,6 @@ function drawHUD(){
     c.fillText('КМ/Ч', W - 30, H - 62);
   }
 
-  if(ED.beta){
-    c.textAlign = 'right'; c.font = 'bold 14px monospace';
-    c.fillStyle = 'rgba(255,77,77,0.95)';
-    c.lineWidth = 3; c.strokeStyle = 'rgba(0,0,0,0.8)';
-    c.strokeText('BETA • МОЖЕТ ГЛЮЧИТЬ', W - 20, 116);
-    c.fillText('BETA • МОЖЕТ ГЛЮЧИТЬ', W - 20, 116);
-  }
   if(ED.special){
     c.textAlign = 'center'; c.font = 'bold 15px monospace';
     c.lineWidth = 4; c.strokeStyle = 'rgba(0,0,0,0.85)';
@@ -7661,7 +7722,7 @@ document.getElementById('start').addEventListener('click', () => {
   else if(ED.race) sub = 'Трамплины дают деньги • гонки на время';
   else if(ED.coast) sub = 'Пляж, океан, катера и спорткары';
   else if(ED.deal) sub = 'Полиция строгая • сделки тайные • ночью угон тихий';
-  showMsg(ED.beta ? 'BETA-ВЕРСИЯ • МОЖЕТ ГЛЮЧИТЬ' : 'ДОБРО ПОЖАЛОВАТЬ: ' + ED.short,
+  showMsg('ДОБРО ПОЖАЛОВАТЬ: ' + ED.short,
     sub + (OPT.missions ? '' : ' • СВОБОДНАЯ ЕЗДА') + (OPT.net ? ' • СЕТЬ ВКЛ' : ''), 4);
   if(WINTER){                                  // 🎄 новогодний подарок — показывается последним
     S.money += 2000;
