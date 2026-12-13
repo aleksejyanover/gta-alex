@@ -1999,7 +1999,7 @@ if(ED.coast){
 /* ============================== СОСТОЯНИЕ ============================== */
 const S = {
   state:'load', paused:false, time:0, tod:ED.tod, dayLen:ED.dayLen,
-  money:350, health:100, maxHealth:100, wanted:0, crimeTime:0,
+  money:0, health:100, maxHealth:100, wanted:0, crimeTime:0,
   inCar:null, kills:0, dead:false, deadT:0,
   nitro:100, shake:0, msg:null, muted:false, dayF:1, nightF:0, unread:0, garSaved:null,
   inside:null,                                  // {p, ex, ez} — игрок внутри дома/компании
@@ -2046,7 +2046,6 @@ function applyOwnerPerks(){
   if(!perksNow().owner) return false;
   S.owned = [true, true, true, true, true, true, true, true];
   for(const k in S.arms) S.arms[k] = 9999;
-  S.money = Math.max(S.money, 1000000);
   S.god = true;
   S.infAmmo = true;
   return true;
@@ -5638,14 +5637,36 @@ function updateCamera(dt){
        Смещение входит в ЦЕЛЕВУЮ точку, иначе сглаживание будет с ним бороться
        и камера уедет в несколько раз дальше. 0 = обычное первое лицо. */
     const zc = camState.zoom;
+    const bx = camDesired.x, by = camDesired.y, bz = camDesired.z;  // база — у персонажа
+    let camWall = false;                       // упёрлись в здание вплотную
     if(zc > 0.05){
       const zp = clamp(camState.pitch, -0.8, 1.0);
-      camDesired.x -= Math.cos(camState.yaw) * Math.cos(zp) * zc;
-      camDesired.z -= Math.sin(camState.yaw) * Math.cos(zp) * zc;
-      camDesired.y += Math.sin(zp) * zc + zc * 0.26;      // чуть сверху — видно игрока
-      if(camDesired.y < 0.55) camDesired.y = 0.55;        // не уйти под землю
+      const zEff = zc * (inCar ? 2.6 : 1);   // в машине отъездаем дальше — не прячемся в кузове
+      let ok = false;
+      for(let i = 0; i < 4; i++){   // упёрлись в стену — укорачиваем дистанцию, НЕ дёргаем камеру
+        camDesired.set(
+          bx - Math.cos(camState.yaw) * Math.cos(zp) * zEff,
+          by + Math.sin(zp) * zEff + zEff * 0.26,   // чуть сверху — видно игрока
+          bz - Math.sin(camState.yaw) * Math.cos(zp) * zEff);
+        if(i){ camDesired.x = bx + (camDesired.x - bx) * Math.pow(0.6, i);
+               camDesired.y = by + (camDesired.y - by) * Math.pow(0.6, i);
+               camDesired.z = bz + (camDesired.z - bz) * Math.pow(0.6, i); }
+        if(camDesired.y < 0.55) camDesired.y = 0.55;        // не уйти под землю
+        const probe = {x:camDesired.x, z:camDesired.z};
+        if(!nearbyBuildings(probe.x, probe.z).some(b => !b.entered && resolveRect(probe, 0.7, b))){ ok = true; break; }
+      }
+      camWall = !ok;   // стена вплотную — камера почти у персонажа, смотрим на него
     }
     camera.position.lerp(camDesired, 1 - Math.pow(0.000001, dt));
+    /* камера держится ровно за спиной — без «ухода влево» при ходьбе и поворотах */
+    {
+      const ox = camera.position.x - tx, oz = camera.position.z - tz;
+      const nx = -Math.sin(camState.yaw), nz = Math.cos(camState.yaw);
+      const lat = ox * nx + oz * nz;
+      const k = 1 - Math.pow(0.02, dt);
+      camera.position.x -= nx * lat * k;
+      camera.position.z -= nz * lat * k;
+    }
     if(S.shake > 0.001){
       camera.position.x += rand(-S.shake, S.shake) * 0.5;
       camera.position.y += rand(-S.shake, S.shake) * 0.5;
@@ -5653,9 +5674,10 @@ function updateCamera(dt){
     }
     const fp = clamp(camState.pitch, -0.8, 1.0);
     camTarget.set(
-      camera.position.x + Math.cos(camState.yaw) * 10 * Math.cos(fp),
+      tx + Math.cos(camState.yaw) * 10 * Math.cos(fp),
       camera.position.y - Math.sin(fp) * 10,
-      camera.position.z + Math.sin(camState.yaw) * 10 * Math.cos(fp));
+      tz + Math.sin(camState.yaw) * 10 * Math.cos(fp));
+    if(camWall) camTarget.set(tx, ty + (inCar ? 0.3 : 1.0), tz);  // упёрлись в стену — смотрим на персонажа
     camera.lookAt(camTarget);
     const wCam = WP();
     const zoomed = S.aim && wCam.zoom && !S.inCar && !S.dead;
@@ -7089,7 +7111,7 @@ const CONTACTS = [
   {name:'ТАКСИ',     num:'200',  eff:'taxi',
    text:'Твоя тачка у бордюра, ждать не будем. Садись!'},
   {name:'КРЭШ',      num:'300',  eff:'cash',
-   text:'Бро, держи немного на штаны — сам знаю, как тут тяжело.'},
+   text:'Бро, кинул тебе боеприпасы — держи, пригодится.'},
   {name:'ДЕКС',      num:'400',  eff:'stash',
    text:'На бетонной площадке брошен ящик с бабками. Метку скинул — бери!'},
   {name:'МЕЙДЖОР',   num:'500',  eff:'heat',
@@ -7330,10 +7352,8 @@ function applyCallEff(c){
       callCd[c.num] = now + 75; break;
     }
     case 'cash':{
-      const bonus = randi(200, 500);
-      S.money += bonus;
-      sfx.money();
-      showMsg('КРЭШ ПЕРЕВЁЛ ДЕНЬГИ', '+$' + bonus, 3);
+      S.arms['9мм'] = (S.arms['9мм'] || 0) + 60;
+      showMsg('КРЭШ КИНУЛ БОЕПРИПАСЫ', '+60 патронов9мм', 3);
       callCd[c.num] = now + 110; break;
     }
     case 'stash':{
@@ -7430,11 +7450,6 @@ function endCall(talked){
       /* исходящий: собеседник ответил — эффект звонка и запись в журнал */
       callLogLine(curCall, true);
       applyCallEff(curCall);
-    } else if(Math.random() < 0.5){
-      // входящий звонок иногда даёт награду
-      const bonus = randi(100, 400);
-      S.money += bonus;
-      showMsg('РАБОТА ПО ТЕЛЕФОНУ', '+$' + bonus, 2.6);
     }
   } else if(curCall && curCall.out){
     callLogLine(curCall, false);          // сорвал набор
@@ -7724,13 +7739,6 @@ document.getElementById('start').addEventListener('click', () => {
   else if(ED.deal) sub = 'Полиция строгая • сделки тайные • ночью угон тихий';
   showMsg('ДОБРО ПОЖАЛОВАТЬ: ' + ED.short,
     sub + (OPT.missions ? '' : ' • СВОБОДНАЯ ЕЗДА') + (OPT.net ? ' • СЕТЬ ВКЛ' : ''), 4);
-  if(WINTER){                                  // 🎄 новогодний подарок — показывается последним
-    S.money += 2000;
-    setTimeout(() => {
-      showMsg('🎄 НОВОГОДНИЙ ПОДАРОК', '+$2000 на счёт • С НОВЫМ ГОДОМ, АЛЕКС!', 4.5);
-      blip(880, 0.1, 0.3, 'square');
-    }, 1200);
-  }
 });
 
 /* ============================== ЦИКЛ ============================== */

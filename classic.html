@@ -505,7 +505,7 @@ function collideWorld(o, r){
 /* ============================== СОСТОЯНИЕ ============================== */
 const S = {
   state:'load', paused:false, time:0,
-  money:350, health:100, maxHealth:100, wanted:0, crimeTime:0,
+  money:0, health:100, maxHealth:100, wanted:0, crimeTime:0,
   inCar:null, kills:0, dead:false, deadT:0,
   shake:0, msg:null, muted:false, mutedByUser:false,
   tod:0.6, nightF:0,
@@ -536,7 +536,6 @@ function applyPerks(){
   if(!PERKS.owner) return;
   S.owned = [true, true, true, true, true, true, true, true];
   for(const k in S.arms) S.arms[k] = 9999;
-  S.money = Math.max(S.money, 1000000);
   S.god = true;
   S.infAmmo = true;
 }
@@ -3360,7 +3359,7 @@ const CONTACTS = [
   {name:'ТАКСИ', num:'200', cls:'gift', eff:'taxi',
    text:'Твоя тачка у бордюра, ждать не будем. Садись!'},
   {name:'КРЭШ', num:'300', cls:'gift', eff:'cash',
-   text:'Бро, держи немного на штаны — сам знаю, как тут тяжело.'},
+   text:'Бро, кинул тебе боеприпасы — держи, пригодится.'},
   {name:'ДЕКС', num:'400', cls:'gift', eff:'stash',
    text:'Ящик с бабками брошен на дороге. Метку скинул — бери!'},
   {name:'МЕЙДЖОР', num:'500', cls:'warn', eff:'heat',
@@ -3528,9 +3527,8 @@ function applyCallEff(c){
       callCd[c.num] = now + 75; break;
     }
     case 'cash':{
-      const bonus = randi(200, 500);
-      S.money += bonus;
-      showMsg('КРЭШ ПЕРЕВЁЛ ДЕНЬГИ', '+$' + bonus, 3);
+      S.arms['9мм'] = (S.arms['9мм'] || 0) + 60;
+      showMsg('КРЭШ КИНУЛ БОЕПРИПАСЫ', '+60 патронов9мм', 3);
       callCd[c.num] = now + 110; break;
     }
     case 'stash':{
@@ -3740,12 +3738,6 @@ document.getElementById('start').addEventListener('click', () => {
     showMsg('АРКАДА — ЛЕГКО', 'Много патронов, слабая полиция, простые миссии', 5);
   } else {
     showMsg('ДОБРО ПОЖАЛОВАТЬ В ALEX CITY', 'Выживи и разбогатей', 4);
-  }
-  if(WINTER){                                  // 🎄 новогодний подарок — после приветствия
-    setTimeout(() => {
-      S.money += 2000;
-      showMsg('🎄 НОВОГОДНИЙ ПОДАРОК', '+$2000 на счёт • С НОВЫМ ГОДОМ, АЛЕКС!', 4.5);
-    }, 1200);
   }
 });
 
