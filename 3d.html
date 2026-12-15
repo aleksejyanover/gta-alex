@@ -3094,6 +3094,24 @@ function driveGrid(c, dt){
     if(odx < -3.4 || odx > 3.4 || odz < -3.4 || odz > 3.4) continue;
     if(odx*odx + odz*odz < 11.56){ c.speed = Math.min(c.speed, 1.2); break; }
   }
+  /* анти-застревание: почти не едешь ~3с (куча на перекрёстке, припаркована тачка,
+     упёрся) — телепорт на свободную дорогу: подальше от игрока и от места застревания */
+  if(Math.abs(c.speed) < 4) c.stuck += dt; else c.stuck = 0;
+  if(c.stuck > 3){
+    for(let i = 0; i < 12; i++){
+      const p = randomRoadPoint(0);
+      const dp = dist(p.x, p.z, player.x, player.z);
+      if(dp >= 45 && dp <= 150 && dist(p.x, p.z, c.x, c.z) > 30){
+        c.x = p.x; c.z = p.z;
+        c.ai.axis = Math.random() < 0.5 ? 'h' : 'v';
+        c.ai.dir = Math.random() < 0.5 ? 1 : -1;
+        c.ai.road = Math.round((c.ai.axis === 'h' ? c.z : c.x) / CELL);
+        c.speed = c.max * 0.6;
+        break;
+      }
+    }
+    c.stuck = 0;
+  }
 }
 /* катер: патрулирует океан, на сушу не выходит */
 function driveBoat(c, dt){

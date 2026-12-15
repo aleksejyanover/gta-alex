@@ -972,6 +972,24 @@ function driveGrid(c, dt, speedTarget){
     if(o === c || o.dead) continue;
     if(dist(px, py, o.x, o.y) < 30){ c.speed = Math.min(c.speed, 15); break; }
   }
+  /* анти-застревание: почти не едешь ~3с (куча на перекрёстке, упёрся в угол) —
+     телепорт на дорогу: подальше от игрока и от места застревания */
+  if(Math.abs(c.speed) < 25) c.stuck += dt; else c.stuck = 0;
+  if(c.stuck > 3){
+    for(let i = 0; i < 12; i++){
+      const p = randomRoadPoint(0);
+      const dd = dist(p.x, p.y, player.x, player.y);
+      if(dd > 400 && dd < 1100 && dist(p.x, p.y, c.x, c.y) > 150){
+        c.x = p.x; c.y = p.y;
+        c.ai.axis = Math.random() < 0.5 ? 'h' : 'v';
+        c.ai.dir = Math.random() < 0.5 ? 1 : -1;
+        c.ai.road = Math.round((c.ai.axis === 'h' ? c.y : c.x) / CELL);
+        c.speed = c.max * 0.6;
+        break;
+      }
+    }
+    c.stuck = 0;
+  }
 }
 /* ИИ: свободен ли путь на длине len в направлении a (несколько точек вдоль луча) */
 function pathFree(x, y, a, len, m){
