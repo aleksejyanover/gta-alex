@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <title>GTA Алекс</title>
 <style>
   * { margin:0; padding:0; box-sizing:border-box; }
@@ -83,10 +83,70 @@
     letter-spacing:1px; border-radius:10px; font-size:13px; }
   #call2 .yes { background:#2fbf5f; color:#04160a; }
   #call2 .no { background:#e0453a; color:#fff; }
+  /* ===== СЕНСОРНОЕ УПРАВЛЕНИЕ ===== */
+  #tUI { position:fixed; inset:0; z-index:25; pointer-events:none;
+    -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; }
+  #tUI > * { pointer-events:auto; }
+  #tStick { position:absolute; left:16px; bottom:24px; width:150px; height:150px;
+    border-radius:50%; background:rgba(255,255,255,.06); border:2px solid rgba(255,255,255,.28);
+    touch-action:none; }
+  #tKnob { position:absolute; left:50%; top:50%; width:66px; height:66px; margin:-33px 0 0 -33px;
+    border-radius:50%; background:rgba(255,255,255,.28); border:2px solid rgba(255,255,255,.55);
+    pointer-events:none; }
+  #tFire { position:absolute; right:22px; bottom:166px; width:76px; height:76px; border-radius:50%;
+    background:rgba(190,36,36,.42); border:2px solid rgba(255,120,120,.75); color:#fff;
+    font:bold 28px/72px monospace; text-align:center; touch-action:none; }
+  #tFire:active { background:rgba(255,80,80,.6); }
+  #tBtns { position:absolute; right:14px; bottom:14px; width:264px;
+    display:flex; flex-wrap:wrap; gap:8px; justify-content:flex-end; }
+  .tBtn { width:54px; height:54px; border-radius:12px; background:rgba(18,20,28,.55);
+    border:1px solid rgba(255,255,255,.32); color:#e8eaf0; font:bold 18px/52px monospace;
+    text-align:center; touch-action:none; -webkit-user-select:none; user-select:none;
+    -webkit-touch-callout:none; }
+  .tBtn:active { background:rgba(245,197,66,.45); color:#14151b; }
+  .tBtn.big { width:66px; height:66px; line-height:64px; font-size:26px; }
+  #tNav { position:absolute; left:14px; top:86px; display:none; flex-direction:column; gap:8px; }
+  .tBtn.nav { width:54px; height:54px; line-height:52px; font-size:16px;
+    background:rgba(18,20,28,.72); }
+  /* ===== МАЛЕНЬКАЯ КНОПКА ДЕМО-РЕЖИМА (В УГЛУ) ===== */
+  #demoDot { position:fixed; left:6px; bottom:6px; z-index:70; width:18px; height:18px;
+    border-radius:50%; background:rgba(20,22,30,.85); border:1px solid #4a4b57; color:#8a8f9e;
+    font:italic bold 11px/16px Georgia, serif; text-align:center; cursor:pointer; opacity:.7;
+    pointer-events:auto; }
+  #demoDot:hover { opacity:1; color:#f5c542; }
+  #demoPop { position:fixed; left:6px; bottom:30px; z-index:70; display:none; max-width:280px;
+    padding:8px 10px; background:rgba(16,17,22,.95); border:1px solid #33343d; border-radius:8px;
+    color:#9aa0ad; font:11px/1.5 monospace; box-shadow:0 4px 14px rgba(0,0,0,.55);
+    pointer-events:auto; }
 </style>
 </head>
 <body>
 <canvas id="cv"></canvas>
+  <!-- ===== СЕНСОРНОЕ УПРАВЛЕНИЕ (ТЕЛЕФОН/ПЛАНШЕТ) ===== -->
+  <div id="tUI" style="display:none">
+    <div id="tStick"><div id="tKnob"></div></div>
+    <div id="tFire">&#9679;</div>
+    <div id="tBtns">
+      <div class="tBtn big" id="tJump">&#9650;</div>
+      <div class="tBtn" id="tF">F</div>
+      <div class="tBtn" id="tG">G</div>
+      <div class="tBtn" id="tR">R</div>
+      <div class="tBtn" id="tP">&#9742;</div>
+      <div class="tBtn" id="tQ">Q</div>
+      <div class="tBtn" id="tE">E</div>
+      <div class="tBtn" id="tN">&#9834;</div>
+      <div class="tBtn" id="tEsc">&#8801;</div>
+    </div>
+    <div id="tNav">
+      <div class="tBtn nav" id="tUp">&#9650;</div>
+      <div class="tBtn nav" id="tDown">&#9660;</div>
+      <div class="tBtn nav" id="tOk">OK</div>
+      <div class="tBtn nav" id="tBack">&#10005;</div>
+    </div>
+  </div>
+  <!-- ===== МАЛЕНЬКАЯ КНОПКА ДЕМО-РЕЖИМА ===== -->
+  <div id="demoDot" title="Демо-режим">i</div>
+  <div id="demoPop">ДЕМО-РЕЖИМ: деньги игровые, реальные не списываются, игра бесплатна.</div>
 
 <div id="load" class="overlay">
   <canvas class="art" id="loadart"></canvas>
@@ -3782,6 +3842,134 @@ window.__gta = {S, player, cam, cars, peds, pickups, M, mouse, keys, shoot, bull
   powerIncome, makePresident, makeMayor, camZoom2D,
   bustPlayer, updateJail, updateArrest, copNearR, damageCar, breakGlass, tryEnterCar,
   drones, bombs, spawnDrone, damageDrone, updateDrones, updateBombs};
+/* ==================== СЕНСОРНОЕ УПРАВЛЕНИЕ (ТЕЛЕФОН) ==================== */
+  (function(){
+    const qs = location.search || '';
+    const IS_TOUCH = window.__forceTouch === true || qs.indexOf('touch=1') >= 0 ||
+      (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) ||
+      (('ontouchstart' in window) && (navigator.maxTouchPoints || 0) > 0);
+    const tUI = document.getElementById('tUI');
+    if(!IS_TOUCH || !tUI) return;
+    function busyUI(){
+      return S.state !== 'play' || S.paused ||
+        (phoneEl && phoneEl.style.display === 'block') ||
+        (document.getElementById('call') && document.getElementById('call').style.display === 'block') ||
+        (document.getElementById('call2') && document.getElementById('call2').style.display === 'block');
+    }
+    let aimX = 1, aimY = 0;
+
+    /* --- стик движения (W/A/S/D) --- */
+    const stick = document.getElementById('tStick'), knob = document.getElementById('tKnob');
+    let stickId = null;
+    function stickMove(t){
+      const r = stick.getBoundingClientRect();
+      const cx = r.left + r.width/2, cy = r.top + r.height/2;
+      let dx = t.clientX - cx, dy = t.clientY - cy;
+      const max = r.width/2 - 18;
+      const d = Math.hypot(dx, dy) || 1;
+      if(d > max){ dx = dx/d*max; dy = dy/d*max; }
+      knob.style.transform = 'translate(' + Math.round(dx) + 'px,' + Math.round(dy) + 'px)';
+      const dead = 14;
+      keys.KeyW = dy < -dead; keys.KeyS = dy > dead;
+      keys.KeyA = dx < -dead; keys.KeyD = dx > dead;
+      if(d > dead){ aimX = dx/d; aimY = dy/d; }        // прицел — по направлению движения
+    }
+    function stickEnd(){
+      stickId = null;
+      knob.style.transform = 'translate(0px,0px)';
+      keys.KeyW = keys.KeyS = keys.KeyA = keys.KeyD = false;
+    }
+    stick.addEventListener('touchstart', function(e){
+      e.preventDefault(); e.stopPropagation();
+      stickId = e.changedTouches[0].identifier;
+      stickMove(e.changedTouches[0]);
+    }, {passive:false});
+    window.addEventListener('touchmove', function(e){
+      if(stickId === null) return;
+      for(const t of e.changedTouches){
+        if(t.identifier === stickId){ stickMove(t); e.preventDefault(); }
+      }
+    }, {passive:false});
+    window.addEventListener('touchend', function(e){
+      for(const t of e.changedTouches) if(t.identifier === stickId) stickEnd();
+    });
+    window.addEventListener('touchcancel', stickEnd);
+
+    /* --- прицел топ-дауна: курсор мыши = точка перед героем по направлению движения --- */
+    (function aimLoop(){
+      if(S.state === 'play'){
+        const wx = player.x + aimX * 140, wy = player.y + aimY * 140;
+        mouse.x = (wx - cam.x) * cam.zoom + W / 2;
+        mouse.y = (wy - cam.y) * cam.zoom + H / 2;
+      }
+      requestAnimationFrame(aimLoop);
+    })();
+
+    /* --- кнопки-нажатия: ПРЫЖОК(Space), F, G, R, P, Q, E, N, МЕНЮ(Esc) --- */
+    function tap(el, code){
+      if(!el) return;
+      el.addEventListener('touchstart', function(e){
+        e.preventDefault(); e.stopPropagation();
+        window.dispatchEvent(new KeyboardEvent('keydown', {code: code}));
+        setTimeout(function(){
+          window.dispatchEvent(new KeyboardEvent('keyup', {code: code}));
+        }, 80);
+      }, {passive:false});
+    }
+    tap(document.getElementById('tJump'), 'Space');
+    tap(document.getElementById('tF'), 'KeyF');
+    tap(document.getElementById('tG'), 'KeyG');
+    tap(document.getElementById('tR'), 'KeyR');
+    tap(document.getElementById('tP'), 'KeyP');
+    tap(document.getElementById('tQ'), 'KeyQ');
+    tap(document.getElementById('tE'), 'KeyE');
+    tap(document.getElementById('tN'), 'KeyN');
+    tap(document.getElementById('tEsc'), 'Escape');
+
+    /* --- стрельба: напрямую, без pointer lock --- */
+    const fire = document.getElementById('tFire');
+    fire.addEventListener('touchstart', function(e){
+      e.preventDefault(); e.stopPropagation();
+      if(busyUI()) return;
+      mouse.down = true; mouse.edge = true;
+    }, {passive:false});
+    const fireOff = function(e){
+      if(e) e.preventDefault();
+      mouse.down = false; mouse.edge = false;
+    };
+    fire.addEventListener('touchend', fireOff, {passive:false});
+    fire.addEventListener('touchcancel', fireOff, {passive:false});
+
+    /* --- навигация: пауза / телефон / звонок --- */
+    tap(document.getElementById('tUp'), 'ArrowUp');
+    tap(document.getElementById('tDown'), 'ArrowDown');
+    tap(document.getElementById('tOk'), 'Enter');
+    tap(document.getElementById('tBack'), 'Escape');
+    const nav = document.getElementById('tNav');
+    setInterval(function(){
+      const callOn = (document.getElementById('call') &&
+        document.getElementById('call').style.display === 'block') ||
+        (document.getElementById('call2') &&
+        document.getElementById('call2').style.display === 'block');
+      nav.style.display = (S.state === 'play' && (S.paused || callOn ||
+        (phoneEl && phoneEl.style.display === 'block'))) ? 'flex' : 'none';
+      tUI.style.display = (S.state === 'play') ? '' : 'none';
+    }, 250);
+  })();
+
+  /* ==================== МАЛЕНЬКАЯ КНОПКА ДЕМО-РЕЖИМА ==================== */
+  (function(){
+    const dot = document.getElementById('demoDot'), pop = document.getElementById('demoPop');
+    if(!dot) return;
+    dot.addEventListener('click', function(e){
+      e.stopPropagation();
+      pop.style.display = pop.style.display === 'block' ? 'none' : 'block';
+    });
+    document.addEventListener('click', function(){
+      if(pop) pop.style.display = 'none';
+    });
+  })();
+
 requestAnimationFrame(loop);
 boot();
 
