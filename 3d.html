@@ -565,7 +565,7 @@ const GRID = 16, CELL = 46, ROAD = 11.2, LANE = 3, WALK = 2.6, WORLD = GRID * CE
 const SAND_Z = (GRID - 1) * CELL + ROAD/2;   // начало пляжа
 const WATER_Z = ED.river ? SAND_Z : WORLD - 20;                  // начало океана
 const LAND_Z = ED.river ? SAND_Z - 3 : WORLD - 23;                   // куда нельзя машинам/пешим (суша)
-const BOAT_Z = WORLD - 18;                   // куда нельзя лодкам (в воду)
+const BOAT_Z = ED.river ? SAND_Z + 3 : WORLD - 18;                   // куда нельзя лодкам (в воду)
 const buildings = [], parks = [], trees = [], blockRects = [];
 const PALETTE = ED.palette || [0xce5e4e, 0xe8b858, 0x7ea0bf, 0x8fb084, 0xc49475, 0xa096b4, 0xc6c6c2, 0x707a86, 0xde8e66, 0x8a929e];
 const NEON = [0xff2fd0, 0x2ff0ff, 0xb02fff, 0xfff02f, 0x2fff9f, 0xff5c2f];
@@ -701,7 +701,11 @@ function collideWorld(o, r){
   if(ED.coast || ED.river){
     if(o.boat){
       if(o.z < BOAT_Z + r){ o.z = BOAT_Z + r; hit = true; }
-    } else if(o.z > LAND_Z - r){ o.z = LAND_Z - r; hit = true; }
+    } else {
+      // игрок может зайти в Вятку бродом до WATER_Z+3, остальные — только на сушу
+      const zMax = (o === player && ED.river) ? WATER_Z + 3 : LAND_Z - r;
+      if(o.z > zMax){ o.z = zMax; hit = true; }
+    }
   }
   return hit;
 }
@@ -3128,9 +3132,25 @@ function driveTank(c, dt){
   }
   if(c.leaving && dist(c.x, c.z, tgt.x, tgt.z) > 200){ scene.remove(c.group); const i = cars.indexOf(c); if(i >= 0) cars.splice(i, 1); }
 }
-/* катера в океане (GTA Алекс 6) */
+/* катера: в реке — стоящие у набережной (F сесть) и патруль по течению */
 function spawnBoats(){
-  if(!ED.coast) return;
+  if(!(ED.coast || ED.river)) return;
+  if(ED.river){
+    const kinds = ['boat', 'jetski', 'boat', 'jetski'];
+    for(let i = 0; i < kinds.length; i++){
+      const c = makeCar(60 + i * (WORLD - 140) / 3, SAND_Z + rand(4.5, 6.5), Math.PI/2, 'boat');
+      c.type = 'parked'; c.docked = true;
+      if(kinds[i] === 'jetski'){ c.jetski = true; c.group.scale.set(0.55, 0.55, 0.55); }
+      cars.push(c);
+    }
+    for(let i = 0; i < 2; i++){
+      const c = makeCar(rand(30, WORLD - 30), rand(SAND_Z + 8, SAND_Z + 16),
+        Math.random() < 0.5 ? 0 : Math.PI, 'boat');
+      c.speed = rand(3, 6);
+      cars.push(c);
+    }
+    return;
+  }
   for(let i = 0; i < 5; i++){
     const c = makeCar(rand(30, WORLD - 30), rand(BOAT_Z + 5, WORLD - 7),
       Math.random() < 0.5 ? 0 : Math.PI, 'boat');
