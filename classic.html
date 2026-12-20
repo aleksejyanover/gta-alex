@@ -155,7 +155,7 @@
     <div class="company">АЛЕКСТАР ПРЕДСТАВЛЯЕТ</div>
     <div class="gta">GTA</div>
     <div class="name">АЛЕКС</div>
-    <div class="sub">ALEX CITY</div>
+    <div class="sub">КИРОВ</div>
     <div class="nyd nydBox">❄ С НОВЫМ ГОДОМ! ❄</div>
   </div>
   <div id="loadbar"><div id="loadfill"></div></div>
@@ -328,8 +328,8 @@ const WORLD = GRID * CELL;
 const buildings = [], parks = [], trees = [], decals = [];
 const blockRects = [];
 
-const PALETTE = [[206,94,78],[232,184,88],[126,160,191],[143,176,132],[196,148,117],
-                 [160,150,180],[198,198,194],[112,122,134],[222,142,102],[138,146,158]];
+const PALETTE = [[176,90,68],[216,200,168],[154,154,150],[196,198,192],[236,230,218],
+                 [138,143,106],[201,168,106],[159,176,184],[176,110,86],[186,176,158]];
 
 function genCity(){
   const parkC = ED.parkChance !== undefined ? ED.parkChance : 0.15;
@@ -416,9 +416,9 @@ function genPlaces2D(){
     {kind:'police',  name:'ПОЛИЦЕЙСКИЙ УЧАСТОК'},   // сюда привозят по розыску
     {kind:'home',    name:'ТВОЙ ДОМ',          price:4000},
     {kind:'company', name:'ОРУЖЕЙНЫЙ МАГАЗИН', price:6000},
-    {kind:'company', name:'АВТОСАЛОН «ALEX»',  price:8000},
-    {kind:'company', name:'БАНК «ALEX»',       price:10000},
-    {kind:'company', name:'ПИЦЦЕРИЯ «АЛЕКС»',  price:3000},
+    {kind:'company', name:'АВТОСАЛОН «ВЯТКА-АВТО»', price:8000},
+    {kind:'company', name:'БАНК «ВЯТКА»',      price:10000},
+    {kind:'company', name:'ПИЦЦЕРИЯ «ГОГОЛЬ»', price:3000},
     {kind:'house',   name:'ЧУЖАЯ КВАРТИРА'},
     {kind:'house',   name:'ЧУЖАЯ КВАРТИРА'},
     {kind:'house',   name:'ЧУЖАЯ КВАРТИРА'}
@@ -651,11 +651,11 @@ const ED = (function(){
   const e = q.get('e') || '1';
   const table = {
     // АРКАДА: лёгкий город, много патронов, слабые враги, простые миссии
-    '1': {name:'АЛЕКС', sub:'ALEX CITY • АРКАДА', doc:'GTA Алекс (аркадная классика)', night:false,
+    '1': {name:'АЛЕКС', sub:'КИРОВ • АРКАДА', doc:'GTA Алекс (аркадная классика)', night:false,
       mode:'arcade', ammo:250, pickupRate:1.6, damageMult:0.5, crimeMult:0.45, copRate:0.8,
       parkChance:0.3, tallChance:0.1, emptyChance:0.16, dim:1, peds:65, tag:'АРКАДА'},
     // ВЫЖИВАНИЕ: вечная ночь, ограниченный обзор, мало патронов, опасные враги
-    '2': {name:'АЛЕКС 2', sub:'ALEX CITY • ВЫЖИВАНИЕ', doc:'GTA Алекс 2 (выживание ночью)', night:true,
+    '2': {name:'АЛЕКС 2', sub:'КИРОВ • ВЫЖИВАНИЕ', doc:'GTA Алекс 2 (выживание ночью)', night:true,
       mode:'survival', ammo:14, pickupRate:0.22, damageMult:1.7, crimeMult:1.3, copRate:3.4,
       parkChance:0.07, tallChance:0.32, emptyChance:0, dim:0.62, peds:75, tag:'ВЫЖИВАНИЕ',
       vision:true, permanentNight:true, ammoRare:true, healthOnly:false}
@@ -3157,7 +3157,7 @@ function drawMinimap(){       // ===== ГТА-РАДАР: круг, следит
   // подпись над радаром
   ctx.textAlign = 'left'; ctx.font = 'bold 10px monospace';
   ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,0.85)';
-  const lab = 'ALEX CITY • ' + (ED.tag || 'КЛАССИКА');
+  const lab = 'КИРОВ • ' + (ED.tag || 'КЛАССИКА');
   ctx.fillStyle = '#c9cad2';
   ctx.strokeText(lab, cx - R, cy - R - 8);
   ctx.fillText(lab, cx - R, cy - R - 8);
@@ -3211,7 +3211,7 @@ function drawBigMap(){
   ctx.strokeStyle = '#000'; ctx.lineWidth = 2; ctx.stroke();
   ctx.strokeStyle = '#4a4b55'; ctx.lineWidth = 3; ctx.strokeRect(x0, y0, size, size);
   ctx.fillStyle = '#f5c542'; ctx.font = 'bold 30px "Arial Black", sans-serif'; ctx.textAlign = 'center';
-  ctx.fillText('КАРТА • ' + (ED.tag || 'ALEX CITY'), W/2, y0 - 22);
+  ctx.fillText('КАРТА • ' + (ED.tag || 'КИРОВ'), W/2, y0 - 22);
   ctx.font = 'bold 14px monospace'; ctx.fillStyle = '#c9cad2';
   ctx.fillText('TAB — закрыть • жёлтая метка — цель • синие точки — полиция', W/2, y0 + size + 34);
   ctx.textAlign = 'left';
@@ -3764,7 +3764,7 @@ function boot(){
   // прогресс загрузки
   const fill = document.getElementById('loadfill');
   const txt = document.getElementById('loadtxt');
-  const steps = ['ГЕНЕРАЦИЯ ГОРОДА...', 'СТРОИМ ДОМОВ...', 'АСФАЛЬТИРУЕМ ДОРОГИ...', 'ЗАСЕЛЯЕМ ГОРОД...', 'ЗАГРУЗКА ALEX CITY...'];
+  const steps = ['ГЕНЕРАЦИЯ ГОРОДА...', 'СТРОИМ ДОМОВ...', 'АСФАЛЬТИРУЕМ ДОРОГИ...', 'ЗАСЕЛЯЕМ ГОРОД...', 'ЗАГРУЗКА КИРОВА...'];
   let p = 0;
   const iv = setInterval(() => {
     p = Math.min(100, p + rand(6, 16));
@@ -3815,7 +3815,7 @@ document.getElementById('start').addEventListener('click', () => {
   } else if(ED.mode === 'arcade'){
     showMsg('АРКАДА — ЛЕГКО', 'Много патронов, слабая полиция, простые миссии', 5);
   } else {
-    showMsg('ДОБРО ПОЖАЛОВАТЬ В ALEX CITY', 'Выживи и разбогатей', 4);
+    showMsg('ДОБРО ПОЖАЛОВАТЬ В КИРОВ', 'Выживи и разбогатей', 4);
   }
 });
 
