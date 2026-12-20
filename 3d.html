@@ -461,18 +461,18 @@ const ED = ({
           {type:'deal',    text:'Крупная сделка через весь город', time:90, pay:3300}
         ]},
   // ГОНКИ И ЗАРАБОТОК: ОТ ПЕРВОГО ЛИЦА, максимум реализма, трамплины
-  '5': {title:'GTA АЛЕКС 5', short:'GTA АЛЕКС 5', sub:'ОТ ПЕРВОГО ЛИЦА • ГОНКИ • МАКС. РЕАЛИЗМ',
+  '5': {title:'GTA АЛЕКС 5', short:'КИРОВ', sub:'КИРОВ • ГОНКИ • МАКС. РЕАЛИЗМ',
         tod:0.35, dayLen:300, skyDay:0x7ec8f5, skyNight:0x0a1024, skySet:0xffa05c,
-        palette:[0xe8a05a,0x6fc0e0,0xf0d080,0x8fd0a0,0xff9a8a,0xc8a0e0,0xf2f0e8,0x6ad0c0],
-        cars:105, peds:106, hud:'#ff9a3d', race:true, ramps:true,
+        palette:[0xb05a44,0xd8c8a8,0x9a9a96,0xc4c6c0,0xece6da,0x8a8f6a,0xc9a86a,0x9fb0b8],
+        cars:105, peds:106, hud:'#ff9a3d', race:true, ramps:true, river:true,
         fp:true, real:3, killers:3, phone:true,
         missions:[
           {type:'car',     text:'Сядь в машину — начинаем турнир'},
-          {type:'race',    text:'ГОНКА: 4 контрольных точки', time:85, pay:900},
-          {type:'race',    text:'Турнир: 5 точек на время', time:95, pay:1350},
-          {type:'race',    text:'Городская гонка без правил', time:80, pay:1750},
+          {type:'race',    text:'ГОНКА: 4 точки по улицам Кирова', time:85, pay:900},
+          {type:'race',    text:'Турнир: 5 точек — центр Кирова', time:95, pay:1350},
+          {type:'race',    text:'Гонка через мосты Вятки', time:80, pay:1750},
           {type:'collect', text:'Спонсоры: собери призовые', time:70, pay:1300},
-          {type:'race',    text:'Финал: 6 контрольных точек', time:115, pay:2700},
+          {type:'race',    text:'Финал: 6 точек — набережная Вятки', time:115, pay:2700},
           {type:'race',    text:'Ночная гонка на выживание', time:85, pay:3400}
         ]},
   // ПЛЯЖНЫЙ ВАЙС-СИТИ: ОТ ПЕРВОГО ЛИЦА, максимум реализма, океан, катера
@@ -563,8 +563,8 @@ function specialLocked(){ return E === 'special' && !specialIsOpen(); }
 const GRID = 16, CELL = 46, ROAD = 11.2, LANE = 3, WALK = 2.6, WORLD = GRID * CELL;
 // побережье (GTA Алекс 6): песок с этой линии, океан — с этой
 const SAND_Z = (GRID - 1) * CELL + ROAD/2;   // начало пляжа
-const WATER_Z = WORLD - 20;                  // начало океана
-const LAND_Z = WORLD - 23;                   // куда нельзя машинам/пешим (суша)
+const WATER_Z = ED.river ? SAND_Z : WORLD - 20;                  // начало океана
+const LAND_Z = ED.river ? SAND_Z - 3 : WORLD - 23;                   // куда нельзя машинам/пешим (суша)
 const BOAT_Z = WORLD - 18;                   // куда нельзя лодкам (в воду)
 const buildings = [], parks = [], trees = [], blockRects = [];
 const PALETTE = ED.palette || [0xce5e4e, 0xe8b858, 0x7ea0bf, 0x8fb084, 0xc49475, 0xa096b4, 0xc6c6c2, 0x707a86, 0xde8e66, 0x8a929e];
@@ -602,7 +602,7 @@ function genCity(){
   for(let gx = 0; gx < GRID; gx++){
     for(let gz = 0; gz < GRID; gz++){
       // у океана (версия 6) последний ряд кварталов — пляж, там домов нет
-      if(ED.coast && gz >= GRID - 1) continue;
+      if((ED.coast || ED.river) && gz >= GRID - 1) continue;
       const x0 = gx * CELL + ROAD/2, z0 = gz * CELL + ROAD/2;
       blockRects.push({x:x0, z:z0, w:CELL - ROAD, h:CELL - ROAD});
       // военная база и полицейский участок занимают целый квартал
@@ -698,7 +698,7 @@ function collideWorld(o, r){
   if(o.x > WORLD - r){ o.x = WORLD - r; hit = true; }
   if(o.z > WORLD - r){ o.z = WORLD - r; hit = true; }
   // побережье: суша не заходит в океан, лодки не выходят на берег
-  if(ED.coast){
+  if(ED.coast || ED.river){
     if(o.boat){
       if(o.z < BOAT_Z + r){ o.z = BOAT_Z + r; hit = true; }
     } else if(o.z > LAND_Z - r){ o.z = LAND_Z - r; hit = true; }
@@ -791,20 +791,25 @@ function makeGroundTex(){
       }
     }
   }
-  if(ED.coast){
-    // пляж и океан (рисуем поверх дорог — последний ряд без домов)
+  if(ED.coast || ED.river){
+    // пляж и океан / русло реки (рисуем поверх дорог — последний ряд без домов)
     const sy = U(SAND_Z), wy = U(WATER_Z);
-    g.fillStyle = '#e3cf9a'; g.fillRect(0, sy, TEX, TEX - sy);
-    g.fillStyle = '#ecd9a8'; g.fillRect(0, sy, TEX, U(4));
+    if(ED.coast){
+      g.fillStyle = '#e3cf9a'; g.fillRect(0, sy, TEX, TEX - sy);
+      g.fillStyle = '#ecd9a8'; g.fillRect(0, sy, TEX, U(4));
+    } else {
+      g.fillStyle = '#9aa0a4'; g.fillRect(0, wy - U(3.5), TEX, U(3.5));   // набережная Вятки
+      g.fillStyle = '#b9bec2'; g.fillRect(0, wy - U(1), TEX, U(1));
+    }
     for(let i = 0; i < 900; i++){
       g.fillStyle = 'rgba(255,255,255,' + rand(0.05,0.2) + ')';
       const yy = rand(sy, TEX);
       g.fillRect(rand(0,TEX), yy, rand(2,7), 2);
     }
-    g.fillStyle = '#2f7fb8'; g.fillRect(0, wy, TEX, TEX - wy);
-    g.fillStyle = '#3d94cc'; g.fillRect(0, wy, TEX, U(2.5));
-    g.strokeStyle = 'rgba(255,255,255,0.5)'; g.lineWidth = 3;
-    for(let k = 0; k < 7; k++){
+    g.fillStyle = ED.river ? '#2e7f74' : '#2f7fb8'; g.fillRect(0, wy, TEX, TEX - wy);
+    g.fillStyle = ED.river ? '#3f9a8c' : '#3d94cc'; g.fillRect(0, wy, TEX, U(2.5));
+    g.strokeStyle = 'rgba(255,255,255,0.5)'; g.lineWidth = ED.river ? 2 : 3;
+    for(let k = 0; k < (ED.river ? 4 : 7); k++){
       const yy = wy + (TEX - wy) * (k + 1) / 8;
       g.beginPath();
       for(let x = 0; x <= TEX; x += 40){
@@ -1313,6 +1318,13 @@ function genPlaces(){
     {kind:'house',   name:'ЧУЖАЯ КВАРТИРА'},
     {kind:'house',   name:'ЧУЖАЯ КВАРТИРА'}
   ];
+  if(E === '5'){                     // Киров: местные названия
+    const kn = {'БАНК «ALEX»':'БАНК «ВЯТКА»', 'СУПЕРМАРКЕТ «ЕЖЕДНЕВНЫЙ»':'ГИППО «КИРОВСКИЙ»',
+      'СУПЕРМАРКЕТ «24 ЧАСА»':'ПРОДУКТЫ «ВЯТКА»', 'АПТЕКА «ЗДОРОВЬЕ»':'АПТЕКА «ВЯТКА-ФАРМ»',
+      'БАР «УГОЛОК»':'БАР «ПЯТИХАТКА»', 'ПИЦЦЕРИЯ «АЛЕКС»':'ПИЦЦЕРИЯ «ГОГОЛЬ»',
+      'ПАРИКМАХЕРСКАЯ «СТРИЖКА»':'ПАРИКМАХЕРСКАЯ «ВЯТКА СТИЛЬ»'};
+    for(const w of want) if(kn[w.name]) w.name = kn[w.name];
+  }
   const cand = buildings.filter(b => b.w >= 6.5 && b.h >= 6.5 && b.hgt < 20 && !b.place && !b.special);
   let seed = 7;
   const rnd = () => (seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
@@ -2022,11 +2034,12 @@ if(ED.ramps){
   }
 }
 let waterMesh = null, waterBase = null;
-if(ED.coast){
+if(ED.coast || ED.river){
+  const wHQ = ED.river ? 0x2e7f74 : 0x1f76b8, wLow = ED.river ? 0x3d9488 : 0x2f86c0;
   const waterMat = HQ
-    ? new THREE.MeshStandardMaterial({color:0x1f76b8, roughness:0.08, metalness:0.55,
+    ? new THREE.MeshStandardMaterial({color:wHQ, roughness:0.08, metalness:0.55,
         envMapIntensity:1.4, transparent:true, opacity:0.92, side:THREE.DoubleSide})
-    : new THREE.MeshPhongMaterial({color:0x2f86c0, transparent:true, opacity:0.82,
+    : new THREE.MeshPhongMaterial({color:wLow, transparent:true, opacity:0.82,
         shininess:140, specular:0x99ddff, side:THREE.DoubleSide});
   const waterGeo = HQ
     ? new THREE.PlaneGeometry(WORLD + 8, WORLD - WATER_Z + 8, 48, 24)
@@ -2036,7 +2049,8 @@ if(ED.coast){
   waterMesh.position.set(WORLD/2, 0.22, (WATER_Z + WORLD) / 2);
   scene.add(waterMesh);
   if(HQ) waterBase = Float32Array.from(waterGeo.attributes.position.array);
-  // пальмы вдоль пляжа
+  // пальмы вдоль пляжа — только для океана (в Кирове их нет)
+  if(ED.coast){
   const pTrunkGeo = new THREE.CylinderGeometry(0.16, 0.26, 4.6, 6);
   const pTrunkMat = new THREE.MeshLambertMaterial({color:0x8a6440});
   const pLeafGeo = new THREE.BoxGeometry(3.0, 0.1, 0.6);
@@ -2056,6 +2070,7 @@ if(ED.coast){
     }
     gp.position.set(6 + i * (WORLD - 12) / 15 + rand(-2.5, 2.5), 0, SAND_Z + rand(2.5, 9));
     cityGroup.add(gp);
+  }
   }
 }
 
@@ -6084,11 +6099,17 @@ function buildRadarCv(){
   g.stroke();
   g.strokeStyle = 'rgba(255,230,140,0.5)'; g.lineWidth = Math.max(1, ROAD * PR * 0.07);
   g.setLineDash([8, 10]); g.stroke(); g.setLineDash([]);
-  if(ED.coast){
-    g.fillStyle = '#c9b57f'; g.fillRect(0, SAND_Z*PR, N, (WATER_Z - SAND_Z)*PR);
-    g.fillStyle = '#1d5f8f'; g.fillRect(0, WATER_Z*PR, N, N - WATER_Z*PR);
+  if(ED.coast || ED.river){
+    if(ED.coast){
+      g.fillStyle = '#c9b57f'; g.fillRect(0, SAND_Z*PR, N, (WATER_Z - SAND_Z)*PR);
+    }
+    g.fillStyle = ED.river ? '#2e7f74' : '#1d5f8f'; g.fillRect(0, WATER_Z*PR, N, N - WATER_Z*PR);
     g.strokeStyle = 'rgba(255,255,255,0.7)'; g.lineWidth = 3;
     g.beginPath(); g.moveTo(0, WATER_Z*PR); g.lineTo(N, WATER_Z*PR); g.stroke();
+    if(ED.river){
+      g.fillStyle = 'rgba(255,255,255,0.9)'; g.font = 'bold 8px monospace'; g.textAlign = 'center';
+      g.fillText('ВЯТКА', N/2, WATER_Z*PR + 11);
+    }
   }
   g.strokeStyle = 'rgba(0,0,0,0.65)'; g.lineWidth = 6; g.strokeRect(0, 0, N, N);
   radarCv = cv;
@@ -6222,7 +6243,7 @@ function drawMinimap(c){      // ===== ГТА-РАДАР: круг, следит
     lab = 'ВАШИ РАЙОНЫ: ' + mine + '/' + DISTRICTS.length + (dz ? ' • ЗДЕСЬ: ' + dz.name : '');
     c.fillStyle = '#4bd86a';
   } else {
-    lab = 'ALEX CITY • ' + ED.short;
+    lab = ED.river ? 'КИРОВ • РЕКА ВЯТКА' : 'ALEX CITY • ' + ED.short;
     c.fillStyle = '#c9cad2';
   }
   c.strokeText(lab, cx - R, cy - R - 8);
@@ -6259,13 +6280,20 @@ function drawBigMap(c){
         x0 + (d.x + d.w/2)*k, y0 + (d.z + d.h/2)*k + 18);
     }
   }
-  if(ED.coast){
-    c.fillStyle = '#e3cf9a'; c.fillRect(x0, y0 + SAND_Z*k, size, (WATER_Z - SAND_Z)*k);
-    c.fillStyle = '#2f7fb8'; c.fillRect(x0, y0 + WATER_Z*k, size, size);
-    c.fillStyle = '#0a3b5c'; c.font = 'bold 13px monospace'; c.textAlign = 'center';
-    c.fillText('ОКЕАН', x0 + size/2, y0 + (WATER_Z + WORLD)/2*k);
-    c.fillStyle = '#8a6a20';
-    c.fillText('ПЛЯЖ', x0 + size/2, y0 + (SAND_Z + WATER_Z)/2*k);
+  if(ED.coast || ED.river){
+    if(ED.coast){
+      c.fillStyle = '#e3cf9a'; c.fillRect(x0, y0 + SAND_Z*k, size, (WATER_Z - SAND_Z)*k);
+    } else {
+      c.fillStyle = '#9aa0a4'; c.fillRect(x0, y0 + (WATER_Z - 4)*k, size, 4*k);
+    }
+    c.fillStyle = ED.river ? '#2e7f74' : '#2f7fb8'; c.fillRect(x0, y0 + WATER_Z*k, size, size);
+    c.fillStyle = ED.river ? '#0e4a40' : '#0a3b5c';
+    c.font = ED.river ? 'bold 10px monospace' : 'bold 13px monospace'; c.textAlign = 'center';
+    c.fillText(ED.river ? 'РЕКА ВЯТКА' : 'ОКЕАН', x0 + size/2, y0 + (WATER_Z + WORLD)/2*k);
+    if(ED.coast){
+      c.fillStyle = '#8a6a20';
+      c.fillText('ПЛЯЖ', x0 + size/2, y0 + (SAND_Z + WATER_Z)/2*k);
+    }
   }
   let t = null;
   if(M.phase === 'run' && M.def){
@@ -7815,7 +7843,8 @@ document.getElementById('start').addEventListener('click', () => {
   if(OPT.net) netStart();
   let sub = 'Выживи и разбогатей';
   if(ED.gangs) sub = 'Своя банда — зелёные. Захвати все 4 района!';
-  else if(ED.race) sub = 'Трамплины дают деньги • гонки на время';
+  else if(ED.race) sub = ED.river ? 'Киров: гонки по улицам и набережной Вятки'
+    : 'Трамплины дают деньги • гонки на время';
   else if(ED.coast) sub = 'Пляж, океан, катера и спорткары';
   else if(ED.deal) sub = 'Полиция строгая • сделки тайные • ночью угон тихий';
   showMsg('ДОБРО ПОЖАЛОВАТЬ: ' + ED.short,
