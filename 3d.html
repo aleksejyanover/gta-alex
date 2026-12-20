@@ -441,16 +441,17 @@ if(typeof THREE === 'undefined'){
 /* ============================== ВЕРСИЯ ИГРЫ ============================== */
 const E = new URLSearchParams(location.search).get('e') || '3';
 const ED = ({
-  '3': {title:'GTA АЛЕКС 3', short:'GTA АЛЕКС 3', sub:'ОТ ПЕРВОГО ЛИЦА • АРКАДА • КЛАССИКА',
+  '3': {title:'GTA АЛЕКС 3', short:'КИРОВ', sub:'КИРОВ • ОТ ПЕРВОГО ЛИЦА • КЛАССИКА',
         tod:0.38, dayLen:240, skyDay:0x8ec9ee, skyNight:0x0a1024, skySet:0xff8a4a,
-        palette:null, cars:76, peds:78, hud:'#5c9cff', fp:true, real:1, killers:1, phone:true},
+        palette:[0xb05a44,0xd8c8a8,0x9a9a96,0xc4c6c0,0xece6da,0x8a8f6a,0xc9a86a,0x9fb0b8],
+        cars:76, peds:78, hud:'#5c9cff', fp:true, real:1, killers:1, phone:true, river:true},
   // МРАЧНЫЙ КРИМИНАЛ: дождь, строгая полиция, тайные сделки, киллеры
-  '4': {title:'GTA АЛЕКС 4', short:'GTA АЛЕКС 4', sub:'ОТ ПЕРВОГО ЛИЦА • ДОЖДЬ • СДЕЛКИ • КИЛЛЕРЫ',
+  '4': {title:'GTA АЛЕКС 4', short:'КИРОВ', sub:'КИРОВ • ДОЖДЬ • СДЕЛКИ • КИЛЛЕРЫ',
         tod:0.66, dayLen:320, skyDay:0x6b7480, skyNight:0x090c13, skySet:0x3f4650,
         palette:[0x5a6068,0x4e555e,0x666c74,0x474d55,0x5e646c,0x535960], rain:true,
         tint:'#8a929c', tintA:0.28, cars:72, peds:74, fogNear:60, fogFar:330,
         crime:1.5, strict:true, deal:true, nightSteal:true, copRate:1.6, decay:0.3,
-        hud:'#8fb8d8', fp:true, real:2, killers:2, phone:true,
+        hud:'#8fb8d8', fp:true, real:2, killers:2, phone:true, river:true,
         missions:[
           {type:'car',     text:'Дождь. Сядь в машину — жми F'},
           {type:'deal',    text:'Тайная сделка: доберись без свидетелей', time:95, pay:900},
@@ -490,11 +491,11 @@ const ED = ({
           {type:'deliver', text:'Доставка на закате', time:70, pay:2600}
         ]},
   // SAN ANDREAS: война банд, гараж, свои машины, герои, причёски
-  'sa': {title:'GTA АЛЕКС: SAN ANDREAS', short:'SAN ANDREAS', sub:'ОТ ПЕРВОГО ЛИЦА • БАНДЫ • ГАРАЖ • ПРИЧЁСКА',
+  'sa': {title:'GTA АЛЕКС: КИРОВ', short:'КИРОВ', sub:'КИРОВ • БАНДЫ • ГАРАЖ • ПРИЧЁСКА',
         tod:0.3, dayLen:260, skyDay:0x9ecfe0, skyNight:0x0c0f1e, skySet:0xffb060,
-        palette:[0xd8b878,0xc9a060,0xe0c890,0xb09060,0xd8c0a0,0xc0a878],
-        tint:'#d8b070', tintA:0.42, cars:78, peds:82, gangs:true, hud:'#4bd86a',
-        fp:true, real:1, killers:2, phone:true, garage:true, crew:true, style:true,
+        palette:[0xb05a44,0xd8c8a8,0x9a9a96,0xc4c6c0,0xece6da,0x8a8f6a,0xc9a86a,0x9fb0b8],
+        tint:'#b6c2ca', tintA:0.22, cars:78, peds:82, gangs:true, hud:'#4bd86a',
+        fp:true, real:1, killers:2, phone:true, garage:true, crew:true, style:true, river:true,
         missions:[
           {type:'car',      text:'Сядь в машину — начинаем войну за район'},
           {type:'takeover', text:'Захвати район: стой в зоне до победы', time:80, pay:1400},
@@ -531,7 +532,7 @@ const ED = ({
 });
 document.title = ED.title + ' • Алекстар';
 document.querySelectorAll('.logo .name').forEach(el => {
-  if(E === 'sa') el.textContent = 'САН АНДРЕАС';
+  if(E === 'sa') el.textContent = 'КИРОВ';
   else if(E === 'special') el.textContent = 'СПЕЦИАЛ';
   else el.textContent = 'АЛЕКС ' + E;
 });
@@ -1318,7 +1319,7 @@ function genPlaces(){
     {kind:'house',   name:'ЧУЖАЯ КВАРТИРА'},
     {kind:'house',   name:'ЧУЖАЯ КВАРТИРА'}
   ];
-  if(E === '5'){                     // Киров: местные названия
+  if(ED.river){                       // Киров: местные названия
     const kn = {'БАНК «ALEX»':'БАНК «ВЯТКА»', 'СУПЕРМАРКЕТ «ЕЖЕДНЕВНЫЙ»':'ГИППО «КИРОВСКИЙ»',
       'СУПЕРМАРКЕТ «24 ЧАСА»':'ПРОДУКТЫ «ВЯТКА»', 'АПТЕКА «ЗДОРОВЬЕ»':'АПТЕКА «ВЯТКА-ФАРМ»',
       'БАР «УГОЛОК»':'БАР «ПЯТИХАТКА»', 'ПИЦЦЕРИЯ «АЛЕКС»':'ПИЦЦЕРИЯ «ГОГОЛЬ»',
@@ -7846,6 +7847,7 @@ document.getElementById('start').addEventListener('click', () => {
   else if(ED.race) sub = ED.river ? 'Киров: гонки по улицам и набережной Вятки'
     : 'Трамплины дают деньги • гонки на время';
   else if(ED.coast) sub = 'Пляж, океан, катера и спорткары';
+  else if(ED.river) sub = 'Киров: река Вятка, мосты и набережные';
   else if(ED.deal) sub = 'Полиция строгая • сделки тайные • ночью угон тихий';
   showMsg('ДОБРО ПОЖАЛОВАТЬ: ' + ED.short,
     sub + (OPT.missions ? '' : ' • СВОБОДНАЯ ЕЗДА') + (OPT.net ? ' • СЕТЬ ВКЛ' : ''), 4);
