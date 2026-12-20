@@ -1206,7 +1206,7 @@ function isShopKind(k){
 function placeHint(p){
   switch(p.kind){
     case 'home':    return 'спать и сохранить';
-    case 'company': return 'получить доход';
+    case 'company': return p.owned ? 'получить доход' : 'взять работу-доставку';
     case 'hair':    return 'стрижка ($50)';
     case 'clothes': return 'сменить одежду';
     case 'market':  return 'закупиться ($120)';
@@ -1898,6 +1898,51 @@ function goodsList(p, arr){
     }
   }));
 }
+/* ===== РАБОТА-ДОСТАВКА: R у компании — заказ, метка, таймер, оплата ===== */
+const JOB = {active:false, x:0, z:0, name:'', from:'', t:0, pay:0};
+let jobMarker = null;
+function jobMarkerShow(x, z){
+  if(!jobMarker){
+    jobMarker = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.5, 1.4, 20, 1, true),
+      new THREE.MeshBasicMaterial({color:0x37e0a0, transparent:true, opacity:0.45,
+        side:THREE.DoubleSide, depthWrite:false}));
+    scene.add(jobMarker);
+  }
+  jobMarker.position.set(x, 0.7, z);
+  jobMarker.visible = true;
+}
+function startJob(p){
+  if(JOB.active){ showMsg('ЗАКАЗ УЖЕ ВЗЯТ', 'Сначала довези текущий: ' + JOB.name, 2.8); return; }
+  const others = PLACES.filter(q => q !== p && q.kind !== 'home');
+  if(!others.length) return;
+  const q = others[Math.floor(Math.random() * others.length)];
+  const d = dist(p.x, p.z, q.dx, q.dz);
+  JOB.active = true; JOB.x = q.dx; JOB.z = q.dz; JOB.name = q.name; JOB.from = p.name;
+  JOB.pay = Math.min(1500, Math.round((250 + d * 3) / 10) * 10);
+  JOB.t = Math.ceil(d / 9 + 22);
+  jobMarkerShow(JOB.x, JOB.z);
+  showMsg('ЗАКАЗ: ДОСТАВКА ИЗ «' + p.name + '»',
+    'Вези в «' + q.name + '» • ' + JOB.t + ' c • $' + JOB.pay, 3.6);
+  blip(700, 0.1, 0.3, 'square');
+}
+function jobUpdate(dt){
+  if(!JOB.active) return;
+  JOB.t -= dt;
+  if(jobMarker && jobMarker.visible)
+    jobMarker.scale.setScalar(1 + Math.sin(S.time * 5) * 0.12);
+  if(!S.dead && dist(player.x, player.z, JOB.x, JOB.z) < 6){
+    JOB.active = false; jobMarker.visible = false;
+    S.money += JOB.pay;
+    showMsg('✅ ЗАКАЗ ВЫПОЛНЕН', JOB.from + ' → ' + JOB.name + ' • +$' + JOB.pay, 3.6);
+    blip(880, 0.12, 0.3, 'sine');
+    return;
+  }
+  if(JOB.t <= 0){
+    JOB.active = false; jobMarker.visible = false;
+    showMsg('❌ ЗАКАЗ ПРОПАЛ', 'Время вышло — доставка не учтена', 3);
+    blip(180, 0.14, 0.3, 'square');
+  }
+}
 function placeAction(){
   const ins = S.inside; if(!ins) return;
   const p = ins.p;
@@ -1917,11 +1962,11 @@ function placeAction(){
     showMsg('ТЫ ДОМА', 'Здоровье полностью восстановлено • прогресс сохранён', 3.4);
     blip(660, 0.1, 0.25, 'sine');
   } else if(p.kind === 'company'){
+    if(!p.owned){ startJob(p); return; }              // работа: доставка заказа
     if(p.cool > 0){ showMsg('БИЗНЕС РАБОТАЕТ', 'Приходи через ' + Math.ceil(p.cool) + ' c', 2.2); return; }
     p.cool = 45;
-    const inc = p.owned ? 650 : 300;
-    S.money += inc;
-    showMsg('ДОХОД: ' + p.name, (p.owned ? 'Твоя компания' : 'Работа') + ' • +$' + inc, 2.8);
+    S.money += 650;
+    showMsg('ДОХОД: ' + p.name, 'Твоя компания • +$650', 2.8);
     blip(720, 0.1, 0.3, 'square');
   } else if(p.kind === 'milbase'){
     /* военная база: со склада забирают боеприпасы */
@@ -5962,6 +6007,7 @@ function update(dt){
   updateDrones(dt);
   updateBombs(dt);
   statsTick(dt);
+  jobUpdate(dt);
   /* доставка из телефона: курьер доехал */
   if(S.delivery){
     S.delivery.t -= dt;
@@ -6199,6 +6245,7 @@ function drawMinimap(c){      // ===== ГТА-РАДАР: круг, следит
     }
   }
   if(t) blip(t.x, t.z, '#ffd23f', 'dot', true);
+  if(JOB.active) blip(JOB.x, JOB.z, '#37e0a0', 'dot', true);
   // места и компании (магазины, салоны, аптеки...)
   for(const p of PLACES) blip(p.x, p.z, placeColCss(p.kind), 'sq');
   // спецобъекты: военная база / полицейский участок
@@ -6464,6 +6511,24 @@ function drawHUD(){
       c.fillText('ЗАХВАТ ' + Math.round((M.progress || 0) * 100) + '% • ' +
         (M.district ? M.district.name : ''), 30, py + 28);
     }
+  }
+
+  /* работа-доставка */
+  if(JOB.active && !S.dead){
+    const jy = (M.def ? 16 + (M.timer > 0 ? 74 : 58) +
+      ((M.def.type === 'takeover' && M.phase === 'run') ? 34 : 0) + 8 : 16);
+    c.font = 'bold 12px monospace';
+    c.fillStyle = 'rgba(0,0,0,0.55)';
+    rr(c, 16, jy, 330, 52, 6); c.fill();
+    c.fillStyle = '#37e0a0';
+    c.fillText('СЛУЖБА ДОСТАВКИ', 30, jy + 20);
+    c.font = 'bold 14px monospace';
+    c.fillStyle = JOB.t < 10 ? '#ff5b4a' : '#fff';
+    c.fillText('→ ' + JOB.name.slice(0, 20), 30, jy + 38);
+    c.fillStyle = '#9dffb0';
+    c.textAlign = 'right';
+    c.fillText(Math.ceil(JOB.t) + ' c • $' + JOB.pay, 336, jy + 38);
+    c.textAlign = 'left';
   }
 
   /* титул власти */
@@ -7893,6 +7958,7 @@ function loop(t){
 window.__g3 = {S, M, player, camState, cars, peds, pickups, bullets, hero, scene, camera, renderer,
   ED, E, update, drawHUD, startMission, tryEnterCar, spawnPed, spawnTraffic, shoot, damagePlayer,
   MISSIONS, ramps, DISTRICTS, waterMesh, spawnGangPed, spawnBoats, specialIsOpen, specialLockInfo,
+  JOB, startJob,
   HQ, skyMesh, callAccept, callDecline, getCallState: () => callState,
   spawnKiller, summonCrew, cycleHair, garageTrySpawn, garageUpdate, phoneOpen, GARAGE, HAIRS, exitCar,
   spawnOfficer, retireOfficer, starsWanted,
