@@ -477,17 +477,17 @@ const ED = ({
           {type:'race',    text:'Ночная гонка на выживание', time:85, pay:3400}
         ]},
   // ПЛЯЖНЫЙ ВАЙС-СИТИ: ОТ ПЕРВОГО ЛИЦА, максимум реализма, океан, катера
-  '6': {title:'GTA АЛЕКС 6', short:'GTA АЛЕКС 6', sub:'ОТ ПЕРВОГО ЛИЦА • ВАЙС-СИТИ • ПЛЯЖ • МАКС. РЕАЛИЗМ',
+  '6': {title:'GTA АЛЕКС 6', short:'КИРОВ', sub:'КИРОВ • НЕОН • МАКС. РЕАЛИЗМ',
         tod:0.68, dayLen:380, skyDay:0x8ec9ee, skyNight:0x070518, skySet:0xff5ca8,
-        palette:[0x7a5cd0,0x4a90d0,0xd05cb0,0x50c8d0,0x9a6ae0,0x3a3f6a,0x2f6f9a],
-        neon:true, coast:true, sport:true, cars:96, peds:92, hud:'#ff5ca8',
+        palette:[0xb05a44,0xd8c8a8,0x9a9a96,0xc4c6c0,0xece6da,0x8a8f6a,0xc9a86a,0x9fb0b8],
+        neon:true, coast:false, river:true, sport:true, cars:96, peds:92, hud:'#ff5ca8',
         fp:true, real:3, killers:3, phone:true, support:true,
         missions:[
           {type:'car',     text:'Сядь в спорткар — жми F'},
-          {type:'deliver', text:'Довези чемодан к яхте на пляже', time:95, pay:950},
-          {type:'collect', text:'Пляжные деньги: 3 мешка', time:80, pay:1150},
+          {type:'deliver', text:'Довези чемодан на набережную Вятки', time:95, pay:950},
+          {type:'collect', text:'Набережные деньги: 3 мешка', time:80, pay:1150},
           {type:'deliver', text:'Быстрая доставка вдоль набережной', time:75, pay:1550},
-          {type:'collect', text:'Собери 4 мешка у океана', time:80, pay:2050},
+          {type:'collect', text:'Собери 4 мешка у Вятки', time:80, pay:2050},
           {type:'deliver', text:'Доставка на закате', time:70, pay:2600}
         ]},
   // SAN ANDREAS: война банд, гараж, свои машины, герои, причёски
@@ -506,13 +506,12 @@ const ED = ({
           {type:'takeover', text:'Забери весь город себе', time:72, pay:3800}
         ]},
   // СПЕЦИАЛ: максимум всего — лучше любой другой версии. Открыт только владельцу.
-  'special': {title:'GTA АЛЕКС: СПЕЦИАЛ', short:'СПЕЦИАЛ', sub:'ТОЛЬКО ДЛЯ ВЛАДЕЛЬЦА • ВСЁ ЛУЧШЕЕ СРАЗУ',
+  'special': {title:'GTA АЛЕКС: СПЕЦИАЛ', short:'КИРОВ', sub:'ТОЛЬКО ДЛЯ ВЛАДЕЛЬЦА • ВСЁ ЛУЧШЕЕ СРАЗУ',
         tod:0.62, dayLen:420, skyDay:0x8ec9ee, skyNight:0x070518, skySet:0xff7ab8,
-        palette:[0xff8ac0,0xffd166,0x7ad7f0,0xa0e8a0,0xfff0f5,0xffb3c7,
-                 0x9a6ae0,0x50c8d0,0xf2f0e8,0x6ad0c0],
+        palette:[0xb05a44,0xd8c8a8,0x9a9a96,0xc4c6c0,0xece6da,0x8a8f6a,0xc9a86a,0x9fb0b8],
         special:true, party:true, cars:114, peds:120, hud:'#ff9ac8',
         // графика уровня GTA 6 и выше: вид от первого лица + HQ-рендер
-        fp:true, real:3, neon:true, coast:true, sport:true,
+        fp:true, real:3, neon:true, coast:false, river:true, sport:true,
         // всё лучшее из остальных версий: гонки, банды, гараж, телефон, поддержка
         race:true, ramps:true, gangs:true, garage:true, crew:true, style:true,
         killers:0, phone:true, support:true,        // ЛИЧНЫЙ РЕЖИМ: без киллеров и воров
