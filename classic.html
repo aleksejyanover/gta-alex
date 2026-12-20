@@ -483,6 +483,37 @@ function exitPlace(force){
   player.x = ins.ex; player.y = ins.ey;
   collideWorld(player, player.r);
 }
+/* ===== РАБОТА-ДОСТАВКА (2D): R у чужой компании — заказ, метка, таймер ===== */
+const JOB = {active:false, x:0, y:0, name:'', from:'', t:0, pay:0};
+function startJob(p){
+  if(JOB.active){ showMsg('ЗАКАЗ УЖЕ ВЗЯТ', 'Сначала довези текущий: ' + JOB.name, 2.8); return; }
+  const others = PLACES.filter(q => q !== p && q.kind !== 'home');
+  if(!others.length) return;
+  const q = others[Math.floor(Math.random() * others.length)];
+  const d = dist(p.x, p.y, q.dx, q.dy);
+  JOB.active = true; JOB.x = q.dx; JOB.y = q.dy; JOB.name = q.name; JOB.from = p.name;
+  JOB.pay = Math.min(1500, Math.round((250 + d * 0.6) / 10) * 10);
+  JOB.t = Math.ceil(d / 90 + 22);
+  showMsg('ЗАКАЗ: ДОСТАВКА ИЗ «' + p.name + '»',
+    'Вези в «' + q.name + '» • ' + JOB.t + ' c • $' + JOB.pay, 3.6);
+  blip(700, 0.1, 0.3, 'square');
+}
+function jobUpdate(dt){
+  if(!JOB.active) return;
+  JOB.t -= dt;
+  if(!S.dead && dist(player.x, player.y, JOB.x, JOB.y) < 62){
+    JOB.active = false;
+    S.money += JOB.pay;
+    showMsg('✅ ЗАКАЗ ВЫПОЛНЕН', JOB.from + ' → ' + JOB.name + ' • +$' + JOB.pay, 3.6);
+    blip(880, 0.12, 0.3, 'sine');
+    return;
+  }
+  if(JOB.t <= 0){
+    JOB.active = false;
+    showMsg('❌ ЗАКАЗ ПРОПАЛ', 'Время вышло — доставка не учтена', 3);
+    blip(180, 0.14, 0.3, 'square');
+  }
+}
 function placeAction(){
   const ins = S.inside; if(!ins) return;
   const p = ins.p;
@@ -504,11 +535,11 @@ function placeAction(){
       GA.saveState({money:S.money, kills:S.kills, arms:S.arms, owned:S.owned, wpn:S.wpn, hp:S.health});
     showMsg('ТЫ ДОМА', 'Здоровье полностью восстановлено • прогресс сохранён', 3.4);
   } else if(p.kind === 'company'){
+    if(!p.owned){ startJob(p); return; }              // работа: доставка заказа
     if(p.cool > 0){ showMsg('БИЗНЕС РАБОТАЕТ', 'Приходи через ' + Math.ceil(p.cool) + ' c', 2.2); return; }
     p.cool = 45;
-    const inc = p.owned ? 650 : 300;
-    S.money += inc;
-    showMsg('ДОХОД: ' + p.name, (p.owned ? 'Твоя компания' : 'Работа') + ' • +$' + inc, 2.8);
+    S.money += 650;
+    showMsg('ДОХОД: ' + p.name, 'Твоя компания • +$650', 2.8);
   } else {
     if(p.looted){ showMsg('ЗДЕСЬ ПУСТО', 'Ты уже всё забрал', 2.2); return; }
     p.looted = true;
@@ -2060,6 +2091,7 @@ function updateCamera(dt){
 function update(dt){
   S.time += dt;
   powerIncome(dt);                               // казна страны и доход города
+  jobUpdate(dt);
   updateJail(dt);                                // отсидка в участке
   updateArrest(dt);                              // коп может поймать живьём
   if(ED.permanentNight){
@@ -2643,7 +2675,7 @@ function drawParts(){
   }
 }
 function drawMarker(){
-  let t = null;
+  let t = null, jobT = false;
   if(M.phase === 'run' && M.def){
     if(M.def.type === 'deliver') t = M.target;
     else if(M.def.type === 'collect'){
@@ -2651,14 +2683,16 @@ function drawMarker(){
       if(rem.length){ let bd = 1e9; for(const p of rem){ const d = dist(p.x, p.y, player.x, player.y); if(d < bd){ bd = d; t = p; } } }
     }
   }
+  if(!t && JOB.active){ t = {x: JOB.x, y: JOB.y}; jobT = true; }
   if(!t) return;
+  const rgb = jobT ? '55,224,160' : '245,197,66';
   const pulse = 26 + Math.sin(S.time * 4) * 7;
-  ctx.strokeStyle = 'rgba(245,197,66,0.95)';
+  ctx.strokeStyle = 'rgba(' + rgb + ',0.95)';
   ctx.lineWidth = 5;
   ctx.beginPath(); ctx.arc(t.x, t.y, pulse, 0, Math.PI*2); ctx.stroke();
-  ctx.fillStyle = 'rgba(245,197,66,0.16)';
+  ctx.fillStyle = 'rgba(' + rgb + ',0.16)';
   ctx.fill();
-  ctx.fillStyle = 'rgba(245,197,66,0.9)';
+  ctx.fillStyle = 'rgba(' + rgb + ',0.9)';
   ctx.beginPath(); ctx.arc(t.x, t.y, 6, 0, Math.PI*2); ctx.fill();
   // стрелка к цели, если она за экраном
   const sx = (t.x - cam.x) * cam.zoom + W/2, sy = (t.y - cam.y) * cam.zoom + H/2;
@@ -2668,7 +2702,7 @@ function drawMarker(){
     const ax = W/2 + Math.cos(a) * rx, ay = H/2 + Math.sin(a) * rx;
     ctx.save();
     ctx.translate(ax, ay); ctx.rotate(a);
-    ctx.fillStyle = '#f5c542';
+    ctx.fillStyle = jobT ? '#37e0a0' : '#f5c542';
     ctx.beginPath(); ctx.moveTo(16, 0); ctx.lineTo(-10, -11); ctx.lineTo(-10, 11); ctx.closePath(); ctx.fill();
     ctx.strokeStyle = '#000'; ctx.lineWidth = 3; ctx.stroke();
     ctx.restore();
@@ -2769,6 +2803,23 @@ function drawHUD(){
       ctx.fillStyle = '#f5c542';
       ctx.fillText('МЕШКИ: ' + M.items + '/' + M.need, 150, M.def.text.length > 34 ? 84 : 68);
     }
+  }
+
+  /* работа-доставка */
+  if(JOB.active && !S.dead){
+    const jy = M.def ? 16 + (M.timer > 0 ? 74 : 58) + 8 : 16;
+    ctx.font = 'bold 12px monospace';
+    ctx.fillStyle = 'rgba(0,0,0,0.55)';
+    rr(16, jy, 330, 52, 6); ctx.fill();
+    ctx.fillStyle = '#37e0a0';
+    ctx.fillText('СЛУЖБА ДОСТАВКИ', 30, jy + 20);
+    ctx.font = 'bold 14px monospace';
+    ctx.fillStyle = JOB.t < 10 ? '#ff5b4a' : '#fff';
+    ctx.fillText('→ ' + JOB.name.slice(0, 20), 30, jy + 38);
+    ctx.fillStyle = '#9dffb0';
+    ctx.textAlign = 'right';
+    ctx.fillText(Math.ceil(JOB.t) + ' c • $' + JOB.pay, 336, jy + 38);
+    ctx.textAlign = 'left';
   }
 
   // деньги и звёзды
@@ -2948,7 +2999,8 @@ function drawHUD(){
     if(S.inside){
       const ip = S.inside.p;
       hint = ip.name + '  •  R — ' +
-        (ip.kind === 'home' ? 'спать и сохранить' : (ip.kind === 'company' ? 'получить доход' : 'обыскать')) +
+        (ip.kind === 'home' ? 'спать и сохранить'
+          : (ip.kind === 'company' ? (ip.owned ? 'получить доход' : 'взять работу-доставку') : 'обыскать')) +
         '  •  G — выйти';
       col = '#8ef0a0';
     } else if(!S.inCar && !S.dead){
@@ -3118,6 +3170,7 @@ function drawMinimap(){       // ===== ГТА-РАДАР: круг, следит
     }
   }
   if(t) blip(t.x, t.y, '#ffd23f', 'dot', true);
+  if(JOB.active) blip(JOB.x, JOB.y, '#37e0a0', 'dot', true);
   // дома и компании
   for(const p of PLACES)
     blip(p.x, p.y, p.kind === 'home' ? '#4bd86a' : (p.kind === 'company' ? '#ffd23f' : '#8fd0ff'), 'sq');
@@ -3833,7 +3886,7 @@ function loop(t){
   catch(err){ if(errCount++ < 3) window.__errs.push('render: ' + err.message + ' @' + err.lineno); }
   requestAnimationFrame(loop);
 }
-window.__gta = {S, player, cam, cars, peds, pickups, M, mouse, keys, shoot, bullets, update, render,
+window.__gta = {S, player, cam, cars, peds, pickups, M, mouse, keys, shoot, bullets, update, render, JOB, startJob,
   startMission, damagePlayer, WEAPONS, switchWeapon, cycleWeapon, spawnWeaponCrates, projectiles,
   updateProjectiles, boom, helis, spawnHeli, damageHeli, updateHelis, spawnTank, driveCop, driveTank,
   pathFree, steerAround, drawHUD, drawMinimap, spawnOfficer, retireOfficer, starsWanted,
