@@ -325,6 +325,7 @@ function angDiff(a,b){ let d = (b - a) % (Math.PI*2); if(d > Math.PI) d -= Math.
 /* ============================== МИР ============================== */
 const GRID = 10, CELL = 460, ROAD = 112, LANE = 30, WALK = 26;
 const WORLD = GRID * CELL;
+const RIVER_Y = (GRID - 1) * CELL + ROAD/2;   // Вятка: ниже — вода (последний ряд кварталов)
 const buildings = [], parks = [], trees = [], decals = [];
 const blockRects = [];
 
@@ -337,6 +338,7 @@ function genCity(){
   const emptyC = ED.emptyChance !== undefined ? ED.emptyChance : 0;
   for(let gx = 0; gx < GRID; gx++){
     for(let gy = 0; gy < GRID; gy++){
+      if(gy === GRID - 1) continue;           // последний ряд кварталов — русло Вятки
       const x0 = gx * CELL + ROAD/2, y0 = gy * CELL + ROAD/2;
       blockRects.push({x:x0, y:y0, w:CELL - ROAD, h:CELL - ROAD});
       // открытые площади (аркадный город)
@@ -584,6 +586,9 @@ function collideWorld(o, r){
   if(o.y < r){ o.y = r; hit = true; }
   if(o.x > WORLD - r){ o.x = WORLD - r; hit = true; }
   if(o.y > WORLD - r){ o.y = WORLD - r; hit = true; }
+  // Вятка: суша до реки, игрок может зайти бродом на 30
+  const rMaxY = (o === player) ? RIVER_Y + 30 : RIVER_Y - r;
+  if(o.y > rMaxY){ o.y = rMaxY; hit = true; }
   if(o === player && S.inside){                     // в комнате держим игрока внутри
     const b = S.inside.p.b, m = 14 + r;
     const nx = clamp(o.x, b.x + m, b.x + b.w - m), ny = clamp(o.y, b.y + m, b.y + b.h - m);
@@ -762,8 +767,8 @@ function randomRoadPoint(away){
   for(let i = 0; i < 30; i++){
     const vert = Math.random() < 0.5, idx = randi(0, GRID);
     let x, y;
-    if(vert){ x = idx * CELL; y = rand(60, WORLD - 60); }
-    else { y = idx * CELL; x = rand(60, WORLD - 60); }
+    if(vert){ x = idx * CELL; y = rand(60, RIVER_Y - 60); }
+    else { y = Math.min(idx, GRID - 1) * CELL; x = rand(60, WORLD - 60); }
     if(!away || dist(x, y, player.x, player.y) > away) return {x, y};
   }
   return {x:WORLD/2, y:WORLD/2};
@@ -815,7 +820,7 @@ function spawnHeli(){
   if(!q){
     const a = rand(0, Math.PI*2), d = rand(600, 1100);
     q = {x: clamp(player.x + Math.cos(a)*d, 60, WORLD-60),
-         y: clamp(player.y + Math.sin(a)*d, 60, WORLD-60)};
+         y: clamp(player.y + Math.sin(a)*d, 60, RIVER_Y - 60)};
   }
   helis.push({x:q.x, y:q.y, angle:Math.atan2(player.y - q.y, player.x - q.x),
     speed:260, hp:240, r:30, dead:false, deadT:0, leaving:false, flash:0,
@@ -886,13 +891,13 @@ function spawnDrone(){
   for(let i = 0; i < 24; i++){
     const a = rand(0, Math.PI*2), d = rand(340, 620);
     const x = clamp(player.x + Math.cos(a)*d, 60, WORLD-60);
-    const y = clamp(player.y + Math.sin(a)*d, 60, WORLD-60);
+    const y = clamp(player.y + Math.sin(a)*d, 60, RIVER_Y - 60);
     if(!nearbyBuildings(x, y).some(b => x > b.x && x < b.x+b.w && y > b.y && y < b.y+b.h)){ q = {x, y}; break; }
   }
   if(!q){
     const a = rand(0, Math.PI*2), d = rand(340, 620);
     q = {x: clamp(player.x + Math.cos(a)*d, 60, WORLD-60),
-         y: clamp(player.y + Math.sin(a)*d, 60, WORLD-60)};
+         y: clamp(player.y + Math.sin(a)*d, 60, RIVER_Y - 60)};
   }
   drones.push({x:q.x, y:q.y, alt:rand(70, 110), orbit:Math.random()*6.28, hp:70, r:14,
                dead:false, deadT:0, bombCd:rand(1.5, 4), rot:0, flash:0});
@@ -978,7 +983,7 @@ function spawnTank(){
   if(!q){
     const a = rand(0, Math.PI*2), d = rand(500, 900);
     q = {x: clamp(player.x + Math.cos(a)*d, 60, WORLD-60),
-         y: clamp(player.y + Math.sin(a)*d, 60, WORLD-60)};
+         y: clamp(player.y + Math.sin(a)*d, 60, RIVER_Y - 60)};
   }
   const t = makeTank(q.x, q.y, Math.atan2(player.y - q.y, player.x - q.x));
   cars.push(t);
@@ -1055,7 +1060,7 @@ function driveGrid(c, dt, speedTarget){
       c.x = cross;
       a.axis = 'h'; a.dir = ndir; a.road = Math.round(next / CELL);
     }
-    if(c.y < 40 || c.y > WORLD - 40) a.dir *= -1;
+    if(c.y < 40 || c.y > RIVER_Y - 12) a.dir *= -1;
   }
   // торможение перед препятствием
   const px = c.x + Math.cos(c.angle) * 46, py = c.y + Math.sin(c.angle) * 46;
@@ -1088,7 +1093,7 @@ function pathFree(x, y, a, len, m){
   const ca = Math.cos(a), sa = Math.sin(a);
   for(const t of [0.3, 0.6, 0.85, 1]){
     const px = x + ca * len * t, py = y + sa * len * t;
-    if(px < 40 || py < 40 || px > WORLD - 40 || py > WORLD - 40) return false;
+    if(px < 40 || py < 40 || px > WORLD - 40 || py > RIVER_Y - 40) return false;
     const bs = nearbyBuildings(px, py);
     for(const b of bs)
       if(px > b.x - mg && px < b.x + b.w + mg && py > b.y - mg && py < b.y + b.h + mg) return false;
@@ -2157,6 +2162,24 @@ function drawGround(){
   }
   ctx.stroke();
   ctx.setLineDash([]);
+  // Вятка: вода у нижнего края карты
+  ctx.fillStyle = '#2e7f74';
+  ctx.fillRect(0, RIVER_Y, WORLD, WORLD - RIVER_Y);
+  ctx.fillStyle = '#3f9a8c';
+  ctx.fillRect(0, RIVER_Y, WORLD, 10);
+  ctx.fillStyle = '#9aa0a4';
+  ctx.fillRect(0, RIVER_Y - 26, WORLD, 26);
+  ctx.fillStyle = '#b9bec2';
+  ctx.fillRect(0, RIVER_Y - 7, WORLD, 7);
+  ctx.strokeStyle = 'rgba(255,255,255,0.35)';
+  ctx.lineWidth = 3;
+  for(let k2 = 0; k2 < 5; k2++){
+    const yy = RIVER_Y + 50 + k2 * ((WORLD - RIVER_Y - 80) / 5);
+    ctx.beginPath();
+    for(let x2 = 0; x2 <= WORLD; x2 += 90)
+      ctx.lineTo(x2, yy + Math.sin(x2 * 0.012 + k2 * 2.1 + S.time * 0.9) * 7);
+    ctx.stroke();
+  }
   // тротуары и кварталы
   for(const b of blockRects){
     if(!worldVisible(b.x, b.y, b.w, b.h)) continue;
@@ -3106,6 +3129,14 @@ function buildRadarCv(){
   g.stroke();
   g.strokeStyle = 'rgba(255,230,140,0.5)'; g.lineWidth = Math.max(1, ROAD * PR * 0.07);
   g.setLineDash([10, 12]); g.stroke(); g.setLineDash([]);
+  // Вятка
+  g.fillStyle = '#2e7f74'; g.fillRect(0, RIVER_Y * PR, N, N - RIVER_Y * PR);
+  g.fillStyle = '#3f9a8c'; g.fillRect(0, RIVER_Y * PR, N, Math.max(3, 8 * PR));
+  g.fillStyle = 'rgba(159,232,216,0.95)';
+  g.font = 'bold ' + Math.max(9, Math.round(N * 0.05)) + 'px monospace';
+  g.textAlign = 'center';
+  g.fillText('ВЯТКА', N / 2, RIVER_Y * PR + Math.max(14, N * 0.075));
+  g.textAlign = 'left';
   g.strokeStyle = 'rgba(0,0,0,0.65)'; g.lineWidth = 6; g.strokeRect(0, 0, N, N);
   radarCv = cv;
 }
@@ -3228,6 +3259,14 @@ function drawBigMap(){
   for(const b of blockRects) ctx.fillRect(x0 + b.x*k, y0 + b.y*k, b.w*k, b.h*k);
   ctx.fillStyle = '#4e7a45';
   for(const p of parks) ctx.fillRect(x0 + p.x*k, y0 + p.y*k, p.w*k, p.h*k);
+  // Вятка
+  ctx.fillStyle = '#2e7f74';
+  ctx.fillRect(x0, y0 + RIVER_Y*k, size, size - RIVER_Y*k);
+  ctx.fillStyle = '#9aa0a4';
+  ctx.fillRect(x0, y0 + (RIVER_Y - 26)*k, size, 26*k);
+  ctx.fillStyle = '#9fe8d8'; ctx.font = 'bold 14px monospace'; ctx.textAlign = 'center';
+  ctx.fillText('РЕКА ВЯТКА', x0 + size/2, y0 + (RIVER_Y + (WORLD - RIVER_Y)/2)*k + 5);
+  ctx.textAlign = 'left';
   ctx.strokeStyle = 'rgba(245,197,66,0.7)'; ctx.lineWidth = 2;
   let t = null;
   if(M.phase === 'run' && M.def){
@@ -3237,6 +3276,10 @@ function drawBigMap(){
   if(t){
     ctx.beginPath(); ctx.arc(x0 + t.x*k, y0 + t.y*k, 9, 0, Math.PI*2); ctx.stroke();
     ctx.fillStyle = '#f5c542'; ctx.beginPath(); ctx.arc(x0 + t.x*k, y0 + t.y*k, 4, 0, Math.PI*2); ctx.fill();
+  }
+  if(JOB.active){
+    ctx.fillStyle = '#37e0a0';
+    ctx.beginPath(); ctx.arc(x0 + JOB.x*k, y0 + JOB.y*k, 5, 0, Math.PI*2); ctx.fill();
   }
   ctx.fillStyle = '#5b8dff';
   for(const c of cars) if(c.type === 'police' && !c.dead) ctx.fillRect(x0 + c.x*k - 3, y0 + c.y*k - 3, 6, 6);
