@@ -3261,6 +3261,12 @@ function driveBoat(c, dt){
   c.speed = lerp(c.speed, 5.5, clamp(dt, 0, 1));
   c.x += Math.cos(c.angle) * c.speed * dt;
   c.z += Math.sin(c.angle) * c.speed * dt;
+  /* пена и рябь за кормой */
+  if(Math.abs(c.x - player.x) < 70 && Math.abs(c.z - player.z) < 70 && Math.random() < dt * 14){
+    const tx = c.x - Math.cos(c.angle) * 3.4, tz = c.z - Math.sin(c.angle) * 3.4;
+    spawnPart(tx + rand(-1, 1), 0.3, tz + rand(-1, 1),
+      rand(-0.6, 0.6), rand(0.3, 0.9), rand(-0.6, 0.6), rand(0.7, 1.4), 0xe8f4f6, 3);
+  }
   if(c.z < BOAT_Z + 3){ c.z = BOAT_Z + 3; c.angle = -c.angle; }
   if(c.z > WORLD - 6){ c.z = WORLD - 6; c.angle = -c.angle; }
   if(c.x < 10){ c.x = 10; c.angle = Math.PI - c.angle; }
@@ -5077,6 +5083,14 @@ function updatePlayer(dt){  player.shootCd -= dt; player.hurtCd -= dt; player.da
       spawnPart(bx2 - sx2, 0.32, bz2 - sz2, rand(-0.5,0.5), rand(0.4,1), rand(-0.5,0.5),
                 rand(0.5,0.9), 0xd6d6da, -1.1);
     }
+    /* ===== РЕАЛИЗМ: следы колёс на асфальте (юз, дрейф, экстренное торможение) ===== */
+    if(!c.airborne && Math.abs(c.speed) > 9 && Math.random() < dt * 14 &&
+       (hand || (thr < 0 && Math.abs(c.speed) > 13) || (st !== 0 && Math.abs(c.speed) > 16))){
+      const bx3 = c.x - Math.cos(c.angle) * 1.4, bz3 = c.z - Math.sin(c.angle) * 1.4;
+      const sx3 = Math.cos(c.angle + Math.PI/2) * 0.78, sz3 = Math.sin(c.angle + Math.PI/2) * 0.78;
+      spawnPart(bx3 + sx3, 0.06, bz3 + sz3, 0, 0, 0, rand(4, 6), 0x17181b, 0);
+      spawnPart(bx3 - sx3, 0.06, bz3 - sz3, 0, 0, 0, rand(4, 6), 0x17181b, 0);
+    }
     // ===== ДЖЕТ-БАЙК (секрет из телефона): ПРОБЕЛ — взлёт, CTRL — посадка =====
     if(c.jet){
       const up = keys.Space, dn = keys.ControlLeft || keys.ControlRight || keys.KeyC;
@@ -5243,6 +5257,12 @@ function updatePlayer(dt){  player.shootCd -= dt; player.hurtCd -= dt; player.da
       player.angle = Math.atan2(mz, mx);
       player.anim += dt * (sp > 10 ? 16 : 9);
       player.moving = lerp(player.moving, 1, clamp(dt*8,0,1));
+      /* ===== РЕАЛИЗМ: брызги при ходе по Вятке ===== */
+      if(ED.river && player.z > WATER_Z - 1.2 && S.jumpY < 0.3 && Math.random() < dt * 16){
+        for(let k = 0; k < 2; k++)
+          spawnPart(player.x + rand(-0.5, 0.5), 0.2, player.z + rand(-0.4, 0.6),
+            rand(-2.2, 2.2), rand(1.6, 3.4), rand(-2.2, 2.2), rand(0.3, 0.55), 0xd7eef2, 11);
+      }
     } else {
       player.moving = lerp(player.moving, 0, clamp(dt*8,0,1));
     }
@@ -6949,6 +6969,29 @@ function drawHUD(){
     c.textAlign = 'left';
   }
 
+  /* ===== КАПЛИ ДОЖДЯ НА ЭКРАНЕ (rain-версии) ===== */
+  if(ED.rain && !S.paused){
+    if(!S.hudDrops) S.hudDrops = [];
+    const drops = S.hudDrops;
+    const hdt = Math.min(0.05, Math.max(0, S.time - (S.hudDropT !== undefined ? S.hudDropT : S.time)));
+    S.hudDropT = S.time;
+    while(drops.length < 46 && Math.random() < 0.5)
+      drops.push({x: rand(0, W), y: rand(-30, H), r: rand(2, 6.5), v: rand(140, 380), life: rand(1.4, 4)});
+    for(let i = drops.length - 1; i >= 0; i--){
+      const d = drops[i];
+      d.y += d.v * hdt; d.life -= hdt;
+      if(d.y > H + 12 || d.life <= 0){ drops.splice(i, 1); continue; }
+      c.fillStyle = 'rgba(185,212,232,0.32)';
+      c.beginPath();
+      c.ellipse(d.x, d.y, d.r * 0.7, d.r * 1.7, 0, 0, Math.PI * 2);
+      c.fill();
+      c.fillStyle = 'rgba(255,255,255,0.5)';
+      c.beginPath();
+      c.arc(d.x - d.r * 0.22, d.y - d.r * 0.6, d.r * 0.28, 0, Math.PI * 2);
+      c.fill();
+    }
+  }
+
   // смерть
   if(S.dead){
     c.fillStyle = 'rgba(60,0,0,' + clamp(S.deadT * 1.2, 0, 0.75) + ')';
@@ -7983,7 +8026,7 @@ function loop(t){
   } catch(err){ if(errCount++ < 4) window.__errs.push('render: ' + err.message + ' @' + err.lineno); }
   requestAnimationFrame(loop);
 }
-window.__g3 = {S, M, player, camState, cars, peds, pickups, bullets, hero, scene, camera, renderer,
+window.__g3 = {S, M, player, camState, cars, peds, pickups, bullets, parts, keys, hero, scene, camera, renderer,
   ED, E, update, drawHUD, startMission, tryEnterCar, spawnPed, spawnTraffic, shoot, damagePlayer,
   MISSIONS, ramps, DISTRICTS, waterMesh, spawnGangPed, spawnBoats, specialIsOpen, specialLockInfo,
   JOB, startJob,

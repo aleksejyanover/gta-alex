@@ -763,6 +763,77 @@ function makeCar(x, y, angle, type, color){
     driver: false, flash:0, hitCd:0, tint: Math.random()
   };
 }
+/* ===== ЛОДКИ НА ВЯТКЕ: плывут вдоль реки, у берега стоит рыбак ===== */
+const boats = [];
+function spawnBoats(){
+  boats.length = 0;
+  for(let i = 0; i < 5; i++){
+    boats.push({
+      x: rand(-60, WORLD + 60), y: RIVER_Y + rand(58, WORLD - RIVER_Y - 40),
+      dir: Math.random() < 0.5 ? 1 : -1, speed: rand(26, 54),
+      kind: Math.random() < 0.3 ? 'barge' : 'boat', bob: rand(0, 6)
+    });
+  }
+  // рыбак у самой набережной — стоит на месте
+  boats.push({x: rand(150, WORLD - 150), y: RIVER_Y + 44, dir: 1, speed: 0,
+    kind: 'fisher', bob: rand(0, 6)});
+}
+function updateBoats(dt){
+  for(const b of boats){
+    b.bob += dt;
+    if(!b.speed) continue;
+    b.x += b.dir * b.speed * dt;
+    if(b.x < -70){ b.x = WORLD + 70; b.y = RIVER_Y + rand(58, WORLD - RIVER_Y - 40); }
+    else if(b.x > WORLD + 70){ b.x = -70; b.y = RIVER_Y + rand(58, WORLD - RIVER_Y - 40); }
+  }
+}
+function drawBoat(b){
+  if(!worldVisible(b.x - 80, b.y - 45, 160, 90)) return;
+  ctx.save();
+  ctx.translate(b.x, b.y + Math.sin(b.bob * 1.4) * 2);
+  ctx.scale(b.dir, 1);
+  if(b.speed){
+    // след и рябь за кормой
+    ctx.fillStyle = 'rgba(255,255,255,0.16)';
+    ctx.beginPath();
+    ctx.moveTo(-30, -13); ctx.lineTo(-95, -24); ctx.lineTo(-95, 24); ctx.lineTo(-30, 13);
+    ctx.closePath(); ctx.fill();
+  }
+  // корпус (нос вперёд, +x)
+  ctx.fillStyle = b.kind === 'barge' ? '#7a4a2f' : (b.kind === 'fisher' ? '#3f6f8f' : '#dfe0e4');
+  ctx.beginPath();
+  ctx.moveTo(36, 0);
+  ctx.lineTo(18, -13); ctx.lineTo(-30, -12); ctx.lineTo(-34, 0);
+  ctx.lineTo(-30, 12); ctx.lineTo(18, 13);
+  ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = 'rgba(0,0,0,0.55)'; ctx.lineWidth = 2; ctx.stroke();
+  if(b.kind === 'barge'){
+    // сухогруз: контейнеры на палубе
+    ctx.fillStyle = '#9a5a35'; ctx.fillRect(-20, -9, 22, 18);
+    ctx.fillStyle = '#b5713f'; ctx.fillRect(6, -7, 12, 14);
+    ctx.fillStyle = '#2b2b2e'; ctx.fillRect(24, -5, 7, 10);   // рубка
+  } else {
+    // палуба и рубка
+    ctx.fillStyle = b.kind === 'fisher' ? '#2c4c66' : '#8f97a6';
+    ctx.fillRect(-16, -8, 16, 16);
+    ctx.fillStyle = 'rgba(120,175,215,0.9)'; ctx.fillRect(-13, -5, 8, 10);
+    // человек на палубе
+    ctx.fillStyle = '#f0c8a0';
+    ctx.beginPath(); ctx.arc(8, 0, 4.5, 0, 6.283); ctx.fill();
+    ctx.fillStyle = b.kind === 'fisher' ? '#e8b83c' : '#c94f4f';
+    ctx.fillRect(4, 4, 9, 6);
+    if(b.kind === 'fisher'){
+      // удочка над водой
+      ctx.strokeStyle = 'rgba(230,230,230,0.85)'; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(10, -2); ctx.lineTo(46, -18); ctx.stroke();
+      ctx.strokeStyle = 'rgba(255,255,255,0.45)'; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(46, -18); ctx.lineTo(48, 8); ctx.stroke();
+      ctx.fillStyle = '#ff5b4a';
+      ctx.beginPath(); ctx.arc(48, 9, 2.5, 0, 6.283); ctx.fill();
+    }
+  }
+  ctx.restore();
+}
 function randomRoadPoint(away){
   for(let i = 0; i < 30; i++){
     const vert = Math.random() < 0.5, idx = randi(0, GRID);
@@ -2108,6 +2179,7 @@ function update(dt){
   }
   updatePlayer(dt);
   updateCars(dt);
+  updateBoats(dt);
   for(const p of peds) updatePed(p, dt);
   for(let i = peds.length - 1; i >= 0; i--){
     if(peds[i].dead && peds[i].deadT > 45) peds.splice(i, 1);
@@ -3426,6 +3498,7 @@ function render(){
   ctx.translate(-cam.x, -cam.y);
 
   drawGround();
+  for(const b of boats) drawBoat(b);
   if(S.inside) drawInterior(); else {
   drawBuildingsBase();
   drawPickups2();
@@ -3895,6 +3968,7 @@ document.getElementById('start').addEventListener('click', () => {
   player.x = 5 * CELL; player.y = 5 * CELL;
   cam.x = player.x; cam.y = player.y;
   spawnTraffic();
+  spawnBoats();
   for(let i = 0; i < (ED.peds || 80); i++) spawnPed();
   const nStart = Math.round(10 * (ED.pickupRate || 1));
   for(let i = 0; i < nStart; i++){
@@ -3930,6 +4004,7 @@ function loop(t){
   requestAnimationFrame(loop);
 }
 window.__gta = {S, player, cam, cars, peds, pickups, M, mouse, keys, shoot, bullets, update, render, JOB, startJob,
+  boats, spawnBoats, updateBoats,
   startMission, damagePlayer, WEAPONS, switchWeapon, cycleWeapon, spawnWeaponCrates, projectiles,
   updateProjectiles, boom, helis, spawnHeli, damageHeli, updateHelis, spawnTank, driveCop, driveTank,
   pathFree, steerAround, drawHUD, drawMinimap, spawnOfficer, retireOfficer, starsWanted,
